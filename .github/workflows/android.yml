@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - '.github/workflows/android.yml'
       - 'Dvor-Legends-2.5D-roster-preview-source.zip'
 jobs:
   build:
@@ -29,17 +28,39 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
           mv templates ~/.local/share/godot/export_templates/4.4.1.stable
           printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.4.tres
-      - name: Extract updated project and export
+      - name: Extract project and export signed release
+        env:
+          DVOR_SIGNING: ${{ secrets.DVOR_SIGNING }}
         run: |
           unzip -q Dvor-Legends-2.5D-roster-preview-source.zip -d project
-          mkdir -p "$PWD/out" ~/.android
-          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
-          printf 'export/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$HOME" >> ~/.config/godot/editor_settings-4.4.tres
+          mkdir -p "$PWD/out"
+          test -n "$DVOR_SIGNING" || { echo 'Missing DVOR_SIGNING repository secret'; exit 1; }
           PROJECT_DIR="$(dirname "$(find project -name project.godot -print -quit)")"
           test -f "$PROJECT_DIR/project.godot"
-          ./godot --headless --path "$PROJECT_DIR" --editor --import
-          ./godot --headless --path "$PROJECT_DIR" --export-debug Android "$PWD/out/Dvor-Legends-2.5D-preview.apk"
+          rm -f "$PROJECT_DIR/release.keystore"
+          sed -i '/^keystore\/release/d' "$PROJECT_DIR/export_presets.cfg"
+          python3 - <<'PY'
+          import os, json, base64, pathlib, subprocess
+          s = json.loads(os.environ.pop("DVOR_SIGNING"))
+          p = pathlib.Path(os.environ["RUNNER_TEMP"]) / "dvor-release.p12"
+          p.write_bytes(base64.b64decode(s["keystore_b64"], validate=True))
+          p.chmod(0o600)
+          print("::add-mask::" + s["password"], flush=True)
+          env = dict(os.environ, GODOT_ANDROID_KEYSTORE_RELEASE_PATH=str(p), GODOT_ANDROID_KEYSTORE_RELEASE_USER=s["alias"], GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=s["password"])
+          project = next(pathlib.Path("project").rglob("project.godot")).parent
+          output = str(pathlib.Path("out/Dvor-Legends-2.5D-release.apk").resolve())
+          try:
+              subprocess.run(["./godot", "--headless", "--path", str(project), "--editor", "--import"], check=True, env=env)
+              subprocess.run(["./godot", "--headless", "--path", str(project), "--export-release", "Android", output], check=True, env=env)
+          finally:
+              p.unlink(missing_ok=True)
+          PY
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-2.5D-release.apk
+          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-2.5D-release.apk
+          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-2.5D-release.apk > "$RUNNER_TEMP/dvor-badging.txt"
+          if grep -q application-debuggable "$RUNNER_TEMP/dvor-badging.txt"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Dvor-Legends-2.5D-preview-APK
-          path: out/Dvor-Legends-2.5D-preview.apk
+          name: Dvor-Legends-2.5D-release-APK
+          path: out/Dvor-Legends-2.5D-release.apk
