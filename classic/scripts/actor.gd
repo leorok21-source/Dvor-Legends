@@ -289,7 +289,7 @@ func torso_point(point: Vector2) -> Vector2:
 func shoulder_local(i: int) -> Vector2:
 	# Right-facing art exposes the rear (near) shoulder on the left.
 	# Socket, garment and head share one rigid torso transform.
-	return torso_point(Rig25.project_socket(28.0 if i == 0 else -28.0, SHOULDER.y + 3.0, rig_profile().y))
+	return torso_point(Rig25.project_socket(22.0 if i == 0 else -22.0, SHOULDER.y + 8.0, rig_profile().y))
 
 func hip_local(i: int) -> Vector2:
 	var hip := Rig25.project_socket(20.0 if i == 0 else -20.0, 0.0, rig_profile().y)
@@ -364,10 +364,20 @@ func receive_hit(damage: float, impulse: float, head_hit: bool) -> void:
 		velocity_x = clampf(impulse, -100, 100)
 		aim = [null, null]
 
-func shoulder_cap(pts:Array[Vector2],tint:Color) -> void:
-	var center=to_facing(pts[0])
-	var radius=13.0*rig_profile().z
-	draw_circle(center,radius,depth_tint(tint.darkened(.13)),true,-1,true)
+func shoulder_cap(pts:Array[Vector2],tint:Color,part:String="sleeve") -> void:
+	# Texture overlap follows the shoulder socket and upper arm, without a flat colored disk.
+	var start:Vector2=to_facing(pts[0])
+	var end:Vector2=to_facing(pts[1])
+	var inward:Vector2=to_facing(torso_point(Vector2(0,-100)))
+	var width:float=36.0*rig_profile().z
+	draw_set_transform(start,(end-start).angle()-PI/2.0,Vector2.ONE)
+	draw_texture_rect(textures[part],Rect2(-width/2.0,-18.0,width,42.0),false,depth_tint(tint))
+	draw_set_transform(Vector2.ZERO)
+	# Keep the seam covered with the same garment texture toward the chest.
+	var bridge:Vector2=start.lerp(inward,.55)
+	draw_set_transform(bridge,(end-start).angle()-PI/2.0,Vector2.ONE)
+	draw_texture_rect(textures[part],Rect2(-width*.43,-10.0,width*.86,28.0),false,depth_tint(tint))
+	draw_set_transform(Vector2.ZERO)
 
 func bone(tex: Texture2D, start: Vector2, end: Vector2, width: float, length_value: float, tint := Color.WHITE) -> void:
 	# Width is a static character trait, not an attack animation parameter.
@@ -455,7 +465,7 @@ func draw_arm(i: int) -> void:
 	var pts := arm_points(i)
 	var dressed := hero_id != 2 or costume > 0
 	var tint := accent.lightened(.13) if dressed else skin_tint.darkened(0.1 if i == 0 else 0.0)
-	shoulder_cap(pts, tint)
+	shoulder_cap(pts, tint, "sleeve" if dressed else "upperarm")
 	bone(textures.sleeve if dressed else textures.upperarm,to_facing(pts[0]),to_facing(pts[1]),32,ARM_A,tint)
 	bone(textures.wrist if dressed else textures.forearm,to_facing(pts[1]),to_facing(pts[2]),27,ARM_B,tint)
 	
@@ -584,7 +594,7 @@ func draw_style_arm(i:int,look:Dictionary) -> void:
 	var kind:String=look.kind
 	var clothed:bool=kind in ["gi","track","sambo","police","swat","work","overalls","coat","drunk","dragon","kungfugi","changshan","blazer","walker","hakama","leather"]
 	var tint:Color=(Color("656b68") if kind=="work" else Color(look.top))
-	shoulder_cap(pts,tint if clothed else skin_tint)
+	shoulder_cap(pts,tint.lightened(.12) if clothed else skin_tint,"sleeve" if clothed else "upperarm")
 	if clothed:
 		cloth_segment(to_facing(pts[0]),to_facing(pts[1]),32,tint,Color(look.trim) if kind=="dragon" else Color.TRANSPARENT,"sleeve")
 		
