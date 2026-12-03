@@ -329,6 +329,13 @@ func leg_points(i: int) -> Array[Vector2]:
 func hand_global(i: int) -> Vector2:
 	return to_global(to_facing(arm_points(i)[2]))
 
+func projectile_origin(kind:String, hand:int) -> Vector2:
+	if kind=="breath":
+		var mouth := Vector2(23*facing,6)*rig_profile().w
+		return to_global(to_facing(torso_point(HEAD))+mouth.rotated(torso_angle()*facing*.35))
+	var pts := arm_points(hand)
+	return to_global(to_facing(pts[2]+(pts[2]-pts[1]).normalized()*22))
+
 func foot_global(i: int) -> Vector2:
 	return to_global(to_facing(leg_points(i)[2]))
 
@@ -370,13 +377,13 @@ func shoulder_cap(pts:Array[Vector2],tint:Color,part:String="sleeve") -> void:
 	var upper:Vector2=to_facing(pts[1])
 	var root:Vector2=to_facing(torso_point(Vector2(0,-108)))
 	var radius:float=17.5*rig_profile().z
-	var shade:Color=depth_tint(tint)
+	var shade:Color=depth_tint(Color("bf8765") * tint if part=="upperarm" else tint)
 	var direction:Vector2=(upper-joint).normalized()
 	draw_line(root.lerp(joint,.35),joint,shade,radius*1.85,true)
 	draw_circle(joint,radius,shade,true,-1,true)
 	draw_line(joint,joint+direction*19.0,shade,radius*1.85,true)
 	draw_set_transform(joint,(upper-joint).angle()-PI/2.0,Vector2.ONE)
-	draw_texture_rect(textures[part],Rect2(-radius,-radius,radius*2.0,45.0),false,shade)
+	draw_texture_rect(textures[part],Rect2(-radius,-radius,radius*2.0,45.0),false,depth_tint(tint))
 	draw_set_transform(Vector2.ZERO)
 
 func bone(tex: Texture2D, start: Vector2, end: Vector2, width: float, length_value: float, tint := Color.WHITE) -> void:
@@ -470,7 +477,7 @@ func draw_arm(i: int) -> void:
 	bone(textures.wrist if dressed else textures.forearm,to_facing(pts[1]),to_facing(pts[2]),27,ARM_B,tint)
 	
 	draw_set_transform(to_facing(pts[2]),fist_angle(pts),Vector2(facing,1))
-	draw_texture_rect(textures.fist,Rect2(-17,-18,38,34),false,depth_tint(skin_tint))
+	draw_texture_rect(textures.fist,Rect2(-14,-7,32,34),false,depth_tint(skin_tint))
 	draw_wrist_accessory()
 	draw_extra_wrist()
 	if seated and i == 1 and sin(clock*1.65)>0.4:
@@ -525,6 +532,9 @@ func update_action(dt: float) -> void:
 	elif kind in ["chain","lowchain"]:
 		aim[hand]=Vector2(95,12 if kind=="lowchain" else -55) if phase>.18 and phase<.72 else Vector2(57,-20)
 		aim[1-hand]=Vector2(60,-25)
+	elif kind=="breath":
+		aim=[Vector2(22,18),Vector2(30,25)]
+		recoil=-.15*sin(phase*PI)
 	elif kind=="groin":
 		aim[hand]=Vector2(22,68) if phase<.25 else Vector2(105,65)
 		aim[1-hand]=Vector2(29,-34)
@@ -621,10 +631,7 @@ func draw_style_arm(i:int,look:Dictionary) -> void:
 		draw_style_box(colored_box(Color("ce9875")*skin_tint,5),Rect2(-10,-14,23,28))
 		for finger in 3:draw_line(Vector2(0+finger*4,-10),Vector2(0+finger*4,-23),Color("ce9875")*skin_tint,3,true)
 	else:
-		draw_texture_rect(textures.fist,Rect2(-17,-18,38,34),false,depth_tint(skin_tint))
-		if kind in ["thai","shorts","dobok"]:
-			draw_line(Vector2(-12,9),Vector2(12,9),Color("d7d0b9") if kind!="dobok" else Color(look.trim),8,true)
-			draw_line(Vector2(-12,5),Vector2(12,5),Color("8c877a"),1,true)
+		draw_texture_rect(textures.fist,Rect2(-14,-7,32,34),false,depth_tint(skin_tint))
 	draw_wrist_accessory()
 	draw_extra_wrist()
 	if is_police and i==1:

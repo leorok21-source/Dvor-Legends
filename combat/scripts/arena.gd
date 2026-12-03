@@ -13,9 +13,8 @@ func visible_rect()->Rect2:
 
 func launch(actor,kind:String,power:float)->void:
 	var shooter_left:bool=actor==game.a
-	var pos:Vector2=actor.body_global()+Vector2(actor.facing*50,-32)
-	if kind=="quake":pos.y=actor.anchor_y+160
-	shots.append({"pos":pos,"left":shooter_left,"v":actor.facing*(555 if kind=="star" else 435),"kind":kind,"power":power,"life":2.6})
+	var pos:Vector2=actor.projectile_origin(kind,int(actor.current_move.get("hand",1)))
+	shots.append({"pos":pos,"left":shooter_left,"v":actor.facing*(555 if kind=="star" else (310 if kind=="breath" else 435)),"kind":kind,"power":power,"life":2.6})
 	game.play_sound("whoosh")
 
 func travel(dt:float)->void:
@@ -30,7 +29,7 @@ func travel(dt:float)->void:
 			continue
 		var top:Vector2=defender.head_global()-Vector2(35,25)
 		var hurt=Rect2(top,Vector2(70,213))
-		if shot.kind=="quake":hurt=Rect2(defender.foot_global(1)-Vector2(45,36),Vector2(90,76))
+		if shot.kind=="breath":hurt=hurt.grow(15)
 		if defender.down or old.y<hurt.position.y or old.y>hurt.end.y:continue
 		if maxf(old.x,shot.pos.x)<hurt.position.x or minf(old.x,shot.pos.x)>hurt.end.x:continue
 		var block:bool=defender.held_guard or defender.current_move.get("kind","") in ["guard","parry"]
@@ -83,11 +82,24 @@ func _draw()->void:
 			for k in 4:
 				var v=Vector2.RIGHT.rotated(k*PI*.5+shot.life*18)
 				draw_colored_polygon(PackedVector2Array([p,p+v*16,p+v.rotated(.72)*8]),Color("#d5e3eb"))
-		elif shot.kind=="energy":
-			draw_line(p,p-Vector2(signf(shot.v)*50,0),Color(.22,1,.6,.5),14,true)
-			draw_circle(p,17,Color(.28,1,.60,.65))
-			draw_circle(p,8,Color("#d0ffce"))
-		else:draw_arc(p,38,PI,TAU,18,Color("#dfa265"),6,true)
+		else:
+			var cloud:bool=shot.kind=="breath"
+			var age:float=2.6-shot.life
+			var dir:=signf(shot.v)
+			var shade:=Color("#526c28") if cloud else Color("#13645d")
+			var light:=Color("#bad473") if cloud else (Color("#f5be69") if shot.kind=="soulfire" else Color("#92ffcb"))
+			var length:=minf(age*absf(shot.v),85)
+			for j in range(12,-1,-1):
+				var t:=j/12.0
+				var offset:=Vector2(-dir*t*length,sin(age*10+t*8)*t*10)
+				var radius:float=(13+9*sin(t*PI)) if cloud else (3+12*(1-t))
+				draw_circle(p+offset,radius*1.3,Color(shade,.26),true,-1,true)
+				draw_circle(p+offset+Vector2(0,cos(t*9+age*7)*5),radius*.72,Color(light,.24 if cloud else .56),true,-1,true)
+			if not cloud:
+				draw_set_transform(p,0,Vector2(dir,1))
+				draw_colored_polygon(PackedVector2Array([Vector2(-19,-6),Vector2(-8,-15),Vector2(9,-13),Vector2(17,-4),Vector2(12,2),Vector2(11,10),Vector2(4,13),Vector2(-2,6),Vector2(-14,4)]),light)
+				draw_colored_polygon(PackedVector2Array([Vector2(1,-6),Vector2(11,-8),Vector2(6,-1),Vector2(1,-1)]),Color("#18322e"))
+				draw_set_transform(Vector2.ZERO)
 	for part in sparks:draw_line(part.p,part.p-part.v*.024,part.c,3,true)
 	if not arm.is_empty():
 		draw_set_transform(arm.p,arm.rot,Vector2(arm.sign,1)*arm.scale)

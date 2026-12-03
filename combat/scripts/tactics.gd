@@ -7,9 +7,9 @@ const PLANS=[
  [134,"throw","clinch"],[188,"middle","high"],[140,"elbow","middle"],[145,"throw","front"],
  [180,"cross","front"],[159,"cross","middle"],[147,"hook","jab"],[137,"wristthrow","clinch"],
  [136,"shoulder","cross"],[146,"upper","slip"],[165,"intercept","front"],[143,"chain","palm"],
- [186,"cross","spin"],[134,"wristthrow","parry"],[155,"hook","low"],[141,"elbow","sweep"],
- [132,"hammer","shoulder"],[183,"elbow","tornado"],[157,"slip","front"],[175,"rasteira","meialua"],
- [139,"clinch","cross"],[162,"chain","spin"],[149,"body","jab"],[190,"cross","high"],
+ [186,"cross","front"],[134,"wristthrow","parry"],[155,"hook","low"],[141,"elbow","sweep"],
+ [132,"hammer","shoulder"],[183,"elbow","flyingknee"],[157,"slip","front"],[175,"rasteira","middle"],
+ [139,"clinch","cross"],[162,"chain","front"],[149,"body","jab"],[190,"cross","high"],
  [151,"hammer","intercept"],[265,"palm","energy"],[320,"sweep","star"],[141,"shoulder","front"]
 ]
 static func walk(actor, distance:float) -> float:

@@ -45,12 +45,18 @@ func run()->void:
 	game.controls.axis=Vector2.ZERO
 	game.a.position.x=380
 	game.b.position.x=760
-	var hp:float=game.b.health
-	game.arena.launch(game.a,"energy",25)
-	game.arena.travel(.02)
-	expect(game.b.health==hp and game.arena.shots.size()==1,"projectile in flight")
-	for tick in 140:game.arena.travel(.01)
-	expect(game.b.health<hp and game.arena.shots.is_empty(),"projectile collision")
+	for shot_kind in ["energy","soulfire","star","breath"]:
+		for shooter in [game.a,game.b]:
+			var target=game.b if shooter==game.a else game.a
+			var hp:float=target.health
+			game.arena.launch(shooter,shot_kind,1)
+			var origin:Vector2=game.arena.shots[0].pos
+			var joint:Vector2=shooter.head_global() if shot_kind=="breath" else shooter.hand_global(int(shooter.current_move.get("hand",1)))
+			expect(origin.distance_to(joint)<48,"projectile release "+shot_kind)
+			game.arena.travel(.02)
+			expect(target.health==hp and game.arena.shots.size()==1,"projectile in flight")
+			for tick in 160:game.arena.travel(.01)
+			expect(target.health<hp and game.arena.shots.is_empty(),"projectile collision "+shot_kind)
 	for scheme in [false,true]:
 		game.controls.settings.set_value("input","stick",scheme)
 		game.controls.pad(game.controls.center()+Vector2(0,-64),1,true)

@@ -51,8 +51,8 @@ func manual_hit(kind:String) -> void:
 	var basic={"arm_high":["Верхний прямой","cross",1,.48,6,1],"arm_low":["Удар по корпусу","body",1,.54,7,0],"leg_high":["Высокий кик","high",1.38,.83,12,1],"leg_low":["Лоу-кик","low",1.06,.63,8,1]}
 	if pool.is_empty():pool=[basic[kind]]
 	var row=pool[controls.chain%pool.size()]
-	if kind=="arm_high" and b.position.x-a.position.x>260 and a.style_id in [29,30]:
-		row=["Заряд","energy" if a.style_id==29 else "star",1.1,.70,9,1]
+	if kind=="arm_high" and absf(b.position.x-a.position.x)>260 and a.style_id in [29,30,31]:
+		row=["Заряд",{29:"energy",30:"star",31:"breath"}[a.style_id],1.1,.70,9,1]
 	if a.stamina<row[4]:return
 	controls.chain+=1
 	a.special_action=false
@@ -786,8 +786,8 @@ func trigger_action(actor: YardActor,enemy: bool) -> void:
 			var preferred=Tactics.choice(id,absf(actor.position.x-opponent.position.x),Moves.for_style(id))
 			if not preferred.is_empty():
 				move={"name":preferred[0],"kind":preferred[1],"power":preferred[2],"duration":preferred[3],"cost":preferred[4],"hand":preferred[5]}
-		if id==30 and absf(actor.position.x-opponent.position.x)>260:
-			move={"name":"Сюрикен","kind":"star","power":1.05,"cost":8,"duration":.68,"hand":1}
+		if id in [29,30,31] and absf(actor.position.x-opponent.position.x)>260:
+			move={"name":{29:"Огонь душ",30:"Сюрикен",31:"Перегар"}[id],"kind":{29:"energy",30:"star",31:"breath"}[id],"power":1.05,"cost":8,"duration":.68,"hand":1}
 		if id==14 and is_instance_valid(opponent) and not opponent.current_move.is_empty() and opponent.move_elapsed/maxf(.01,opponent.move_duration)<.35:
 			move={"name":"Опережающий кулак","kind":"intercept","power":1.15,"duration":.39,"cost":6.0,"hand":1}
 		var sequence:int=int(action_sequence.get(actor.get_instance_id(),0))+1
@@ -828,13 +828,12 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 		attacker.set_meta("morph_end",battle_time+5)
 		attacker.move_hit=true
 		return
-	if kind=="quake" and controls.manual and defender==a and controls.jump>0:return
 	if kind=="blink":
 		attacker.position.x=clampf(defender.position.x-attacker.facing*132,155,1125)
 		attacker.move_hit=true
 		for n in 9:particles.append({"pos":attacker.body_global(),"v":Vector2(fx_rng.randf_range(-95,95),-65),"life":.4})
 		return
-	if kind in ["star","energy","quake"]:
+	if kind in ["star","energy","soulfire","breath"]:
 		attacker.move_hit=true
 		arena.launch(attacker,kind,float(state.atk)*float(move.power))
 		return
@@ -1310,23 +1309,6 @@ func _draw() -> void:
 	draw_texture_rect(preload("res://assets/art/station.svg") if mode=="station" else (preload("res://assets/art/tower.svg") if in_tower else yard_texture),Rect2(0,0,1280,720),false)
 	if mode in ["yard","roster","shop","wardrobe","training","inventory","upgrades","audio","hub","towers","districts","vault","expeditions","journal_archive","encounter"]:
 		draw_texture_rect(stair_texture,Rect2(0,0,1280,720),false)
-	if mode=="battle":
-		for actor in [a,b]:
-			if not is_instance_valid(actor) or actor.current_move.is_empty():continue
-			var kind=actor.current_move.kind
-			if kind not in ["star","energy","quake"]:continue
-			var opponent=b if actor==a else a
-			var t=clampf((actor.move_elapsed/actor.move_duration-.1)/.28,0,1)
-			if t>=1:continue
-			var pos=actor.hand_global(1).lerp(opponent.body_global(),t)
-			if kind=="star":
-				for side in 4:
-					var dir=Vector2.RIGHT.rotated(t*9+side*PI/2)
-					draw_colored_polygon(PackedVector2Array([pos,pos+dir*19,pos+dir.rotated(.8)*7]),Color.SILVER)
-			elif kind=="energy":
-				draw_circle(pos,21,Color(.26,.86,.62,.45))
-				draw_circle(pos,11,Color(.72,1,.72))
-			else:draw_arc(Vector2(pos.x,525),24+80*t,PI,TAU,16,Color.SANDY_BROWN,5)
 	if mode=="finisher":
 		for particle in particles:draw_circle(particle.pos,4,Color(.38,1,.78,clampf(particle.life*2,0,.8)))
 		draw_rect(Rect2(0,0,1280,720),Color(.01,.06,.10,.48))

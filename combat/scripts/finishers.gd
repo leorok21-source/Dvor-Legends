@@ -2,16 +2,16 @@ extends RefCounted
 
 # Ordered by the stable save-game fighter index. The last beat gets the slow close-up.
 const TRACKS=[
- ["Дворовый почерк","jab body hook"],["Красный пояс","front parry spin"],["Три этажа","low middle tornado"],
- ["Глухой угол","jab jab body upper"],["На лопатки","clinch sweep throw"],["Над крышей","high tornado high"],
- ["Восемь точек","elbow knee elbow flyingknee"],["Захлопнуть дверь","cross sweep shoulder"],["Поворот ключа","front slip spin"],
+ ["Дворовый почерк","jab body hook"],["Красный пояс","front parry front"],["Три этажа","low middle flyingknee"],
+ ["Глухой угол","jab jab body upper"],["На лопатки","clinch sweep throw"],["Над крышей","high flyingknee high"],
+ ["Восемь точек","elbow knee elbow flyingknee"],["Захлопнуть дверь","cross sweep shoulder"],["Поворот ключа","front slip front"],
  ["Гаражная двойка","body middle"],["Лисья петля","slip jab upper"],["Протокол","parry clinch wristthrow"],
  ["После смены","shoulder hammer shoulder"],["Качели","slip hook slip upper"],["На расстоянии дюйма","intercept chain knee inch"],
- ["Одна линия","parry chain chain chain palm"],["Полный оборот","middle cross high spin"],["Чужая инерция","parry wristthrow clinch throw"],
+ ["Одна линия","parry chain chain chain palm"],["Полный оборот","middle cross high front"],["Чужая инерция","parry wristthrow clinch throw"],
  ["До гонга","jab elbow knee cross"],["В тесном коридоре","intercept clinch elbow hammer"],["Стальная хватка","hammer shoulder clinch throw"],
- ["Выше сетки","low tornado high flyingknee"],["Пустой стакан","slip palm slip au front"],["Круг без разрыва","rasteira au meialua spin"],
- ["Последний дубль","body clinch hammer elbow"],["Между кадрами","palm slip chain spin"],["У канатов","body jab body hook upper"],
- ["Над рингом","front high tornado flyingknee"],["Текучая сталь","palm intercept shoulder hammer"],["Сборщик теней","palm"],
+ ["Выше сетки","low flyingknee high flyingknee"],["Пустой стакан","slip palm slip high front"],["Круг без разрыва","rasteira high middle front"],
+ ["Последний дубль","body clinch hammer elbow"],["Между кадрами","palm slip chain front"],["У канатов","body jab body hook upper"],
+ ["Над рингом","front high flyingknee flyingknee"],["Текучая сталь","palm intercept shoulder hammer"],["Сборщик теней","palm"],
  ["Дымовой след","blink chain slip high"],["Последний автобус","slip shoulder body hammer"]
 ]
 static func combination(id:int) -> Array:
