@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - '.github/workflows/android.yml'
       - 'Dvor-Legends-2.5D-roster-preview-source.zip'
 jobs:
   build:
