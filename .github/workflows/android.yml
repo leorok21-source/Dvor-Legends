@@ -55,7 +55,7 @@ jobs:
           p.write_text(s)
           p=root/'scripts/arena.gd'
           s=p.read_text().replace('"scale":target.scale.x}', '"scale":target.scale.x,"tint":target.accent,"upper":target.textures.upperarm,"lower":target.textures.forearm,"fist":target.textures.fist}')
-          s=s.replace('draw_texture_rect_region(SPRITES.atlas(arm.id),Rect2(-145,-191,290,348),SPRITES.region(9))','draw_texture_rect(arm.upper,Rect2(-16,-58,32,64),false,arm.tint)\n\t\tdraw_texture_rect(arm.lower,Rect2(-14,0,28,57),false,arm.tint)\n\t\tdraw_texture_rect(arm.fist,Rect2(-17,47,34,32))')
+          s=s.replace('draw_texture_rect_region(SPRITES.atlas(arm.id),Rect2(-145,-191,290,348),SPRITES.region(9))','draw_texture_rect(arm.upper,Rect2(-16,-58,32,64),false,arm.tint)\n\t\tdraw_texture_rect(arm.lower,Rect2(-14,0,28,57),false,arm.tint)\n\t\tdraw_texture_rect(arm.fist,Rect2(-17,47,34,32),false)')
           p.write_text(s)
           p=root/'tests/arena15.gd'
           s=p.read_text(); s='\n'.join(x for x in s.split('\n') if 'var frame=preload' not in x and '"whole-body pose "+kind' not in x); p.write_text(s)
