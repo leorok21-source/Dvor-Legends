@@ -38,6 +38,15 @@ jobs:
           test -n "$DVOR_SIGNING" || { echo 'Missing DVOR_SIGNING repository secret'; exit 1; }
           PROJECT_DIR="$(dirname "$(find project -name project.godot -print -quit)")"
           test -f "$PROJECT_DIR/project.godot"
+          python3 - "$PROJECT_DIR/scripts/main.gd" <<'FIX'
+          import pathlib, sys, re
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text()
+          for name in ("ground", "extent"):
+              s, n = re.subn(r"(\bvar\s+" + name + r")\s*:=", r"\1 =", s)
+              print(f"Fixed {name}: {n}")
+          p.write_text(s)
+          FIX
           rm -f "$PROJECT_DIR/release.keystore"
           sed -i '/^keystore\/release/d' "$PROJECT_DIR/export_presets.cfg"
           python3 - <<'PY'
@@ -51,7 +60,11 @@ jobs:
           project = next(pathlib.Path("project").rglob("project.godot")).parent
           output = str(pathlib.Path("out/Dvor-Legends-2.5D-release.apk").resolve())
           try:
-              subprocess.run(["./godot", "--headless", "--path", str(project), "--editor", "--import"], check=True, env=env)
+              for args in (["--editor", "--import"], ["--quit-after", "120"]):
+                  run = subprocess.run(["./godot", "--headless", "--path", str(project), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+                  print(run.stdout, flush=True)
+                  if run.returncode or "SCRIPT ERROR" in run.stdout or "Parse Error" in run.stdout or "Failed to load script" in run.stdout:
+                      raise SystemExit("Godot validation failed")
               subprocess.run(["./godot", "--headless", "--path", str(project), "--export-release", "Android", output], check=True, env=env)
           finally:
               p.unlink(missing_ok=True)
