@@ -14,14 +14,19 @@ func visible_rect()->Rect2:
 func launch(actor,kind:String,power:float)->void:
 	var shooter_left:bool=actor==game.a
 	var pos:Vector2=actor.projectile_origin(kind,int(actor.current_move.get("hand",1)))
-	shots.append({"pos":pos,"left":shooter_left,"v":actor.facing*(555 if kind=="star" else (310 if kind=="breath" else 435)),"kind":kind,"power":power,"life":2.6})
+	var target=game.b if shooter_left else game.a
+	var aim:Vector2=target.body_global()
+	var speed:float=555 if kind=="star" else (310 if kind=="breath" else 435)
+	var flight_time:=maxf(.1,absf(aim.x-pos.x)/speed)
+	var vertical_speed:float=(aim.y-pos.y)/flight_time
+	shots.append({"pos":pos,"left":shooter_left,"v":actor.facing*speed,"vy":vertical_speed,"kind":kind,"power":power,"life":2.6})
 	game.play_sound("whoosh")
 
 func travel(dt:float)->void:
 	for index in range(shots.size()-1,-1,-1):
 		var shot:Dictionary=shots[index]
 		var old:Vector2=shot.pos
-		shot.pos.x+=shot.v*dt
+		shot.pos+=Vector2(shot.v,shot.vy)*dt
 		shot.life-=dt
 		var defender=game.b if shot.left else game.a
 		if shot.life<=0 or absf(shot.pos.x-640)>850:
@@ -30,8 +35,7 @@ func travel(dt:float)->void:
 		var top:Vector2=defender.head_global()-Vector2(35,25)
 		var hurt=Rect2(top,Vector2(70,213))
 		if shot.kind=="breath":hurt=hurt.grow(15)
-		if defender.down or old.y<hurt.position.y or old.y>hurt.end.y:continue
-		if maxf(old.x,shot.pos.x)<hurt.position.x or minf(old.x,shot.pos.x)>hurt.end.x:continue
+		if defender.down or not (hurt.has_point(old) or hurt.has_point(shot.pos) or hurt.has_point(Geometry2D.get_closest_point_to_segment(hurt.get_center(),old,shot.pos))):continue
 		var block:bool=defender.held_guard or defender.current_move.get("kind","") in ["guard","parry"]
 		var damage:float=shot.power*(.16 if block else 1)
 		defender.receive_hit(damage,signf(shot.v)*damage*2,false)
