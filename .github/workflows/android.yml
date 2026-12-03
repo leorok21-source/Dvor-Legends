@@ -59,8 +59,27 @@ jobs:
           p.write_text(s)
           p=root/'tests/arena15.gd'
           s=p.read_text(); s='\n'.join(x for x in s.split('\n') if 'var frame=preload' not in x and '"whole-body pose "+kind' not in x); p.write_text(s)
+          p=root/'scripts/actor.gd'
+          s=p.read_text().replace('var arm_lost := false','var arm_lost := false\nvar head_lost := false\nvar chest_mark := false\nvar blood_hand := false',1)
+          # Head drawing occurs in two costume paths. Hide the entire head pass.
+          s=s.replace('\tbegin_head_draw(face_dir)\n','\tbegin_head_draw(face_dir)\n\tif head_lost: draw_set_transform(Vector2(-10000,-10000))\n')
+          s=s.replace('\tdraw_fighter()\n\thero_id = identity','\tdraw_fighter()\n\tif chest_mark: draw_circle(to_facing(torso_point(BODY)),9,Color("#761924"))\n\tif blood_hand: draw_circle(to_facing(arm_points(1)[2]),12,Color("#891c2a"))\n\thero_id = identity',1)
+          p.write_text(s)
+          p=root/'scripts/main.gd'
+          s=p.read_text().replace('var fin_time=0.0','var cinematic\nvar fin_time=0.0',1)
+          s=s.replace('\tfin_moves=Finishers.moves(winner.hero_id)','\tif controls.option("brutal",false) and winner.hero_id in preload("res://scripts/cinematic_finish.gd").CUSTOM:\n\t\tcinematic=preload("res://scripts/cinematic_finish.gd").new()\n\t\tcinematic.game=self\n\t\tadd_child(cinematic)\n\t\tcinematic.begin(winner,target)\n\t\treturn\n\tfin_moves=Finishers.moves(winner.hero_id)',1)
+          s=s.replace('\tif is_instance_valid(soul):\n\t\tvar t=smoothstep','\tif is_instance_valid(cinematic):\n\t\tif cinematic.tick(dt):\n\t\t\tfin_duration+=dt\n\t\t\tif fin_duration>1.8:end_finisher()\n\t\treturn\n\tif is_instance_valid(soul):\n\t\tvar t=smoothstep',1)
+          s=s.replace('func end_finisher() -> void:\n','func end_finisher() -> void:\n\tif is_instance_valid(cinematic):cinematic.queue_free()\n\tcinematic=null\n',1)
+          s=s.replace('func clear_scene_actors() -> void:\n','func clear_scene_actors() -> void:\n\tif is_instance_valid(cinematic):cinematic.queue_free()\n\tcinematic=null\n',1)
+          p.write_text(s)
+          p=root/'scripts/ui.gd'
+          s=p.read_text().replace('\t\t\tif game.fin_duration>0:text("ДОБИВАЛИТИ!",Vector2(640,170),58,GOLD,true,true)','\t\t\tif game.fin_duration>0:\n\t\t\t\tvar victor=game.a if game.fin_won else game.b\n\t\t\t\ttext(victor.fighter_name.to_upper()+" ПОБЕДИЛ",Vector2(640,106),32,PAPER,true,true)\n\t\t\t\tvar violent:bool=game.controls.option("brutal",false)\n\t\t\t\ttext("ДОБИВАЛИТИ!",Vector2(640,170),58,Color("#b42030") if violent else GOLD,true,true)\n\t\t\t\tif violent:\n\t\t\t\t\tfor i in range(18):\n\t\t\t\t\t\tvar x:float=425+i*25\n\t\t\t\t\t\tvar length:float=minf(45.0,game.fin_duration*(11+i%5*8))\n\t\t\t\t\t\tdraw_line(Vector2(x,169),Vector2(x,169+length),Color("#951524"),3,true)',1)
+          p.write_text(s)
+          p=root/'tests/arena15.gd'
+          s=p.read_text().replace('expect(game.b.arm_lost and not game.arena.arm.is_empty(),"adult finish")','expect(game.b.head_lost,"individual adult finish")')
+          p.write_text(s)
           MERGE
-          sed -i 's/^version\/code=.*/version\/code=52/;s/^version\/name=.*/version\/name="1.5.2"/' "$PROJECT_DIR/export_presets.cfg"
+          sed -i 's/^version\/code=.*/version\/code=54/;s/^version\/name=.*/version\/name="1.5.3"/' "$PROJECT_DIR/export_presets.cfg"
           python3 - "$PROJECT_DIR/scripts/main.gd" <<'FIX'
           import pathlib, sys, re
           p = pathlib.Path(sys.argv[1])
@@ -81,7 +100,7 @@ jobs:
           print("::add-mask::" + s["password"], flush=True)
           env = dict(os.environ, GODOT_ANDROID_KEYSTORE_RELEASE_PATH=str(p), GODOT_ANDROID_KEYSTORE_RELEASE_USER=s["alias"], GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=s["password"])
           project = next(pathlib.Path("project").rglob("project.godot")).parent
-          output = str(pathlib.Path("out/Dvor-Legends-1.5.2.apk").resolve())
+          output = str(pathlib.Path("out/Dvor-Legends-1.5.3.apk").resolve())
           try:
               for args in (["--editor", "--import"], ["--quit-after", "120"], ["--script", "res://tests/arena15.gd"]):
                   run = subprocess.run(["./godot", "--headless", "--path", str(project), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
@@ -93,14 +112,14 @@ jobs:
               p.unlink(missing_ok=True)
           PY
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.5.2.apk
-          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.5.2.apk
-          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.5.2.apk > "$RUNNER_TEMP/dvor-badging.txt"
+          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.5.3.apk
+          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.5.3.apk
+          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.5.3.apk > "$RUNNER_TEMP/dvor-badging.txt"
           if grep -q application-debuggable "$RUNNER_TEMP/dvor-badging.txt"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Dvor-Legends-1.5.2-APK
-          path: out/Dvor-Legends-1.5.2.apk
+          name: Dvor-Legends-1.5.3-APK
+          path: out/Dvor-Legends-1.5.3.apk
 
       - name: Render and verify the actual battle scene
         run: |
@@ -114,5 +133,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="hybrid-1.5.2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" out/Dvor-Legends-1.5.2.apk out/battle.png --target "$GITHUB_SHA" --title "Dvor Legends 1.5.2" --notes "Ручной бой и автобой, режимы добивания, исправленные плечи."
+          tag="hybrid-1.5.3-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" out/Dvor-Legends-1.5.3.apk out/battle.png --target "$GITHUB_SHA" --title "Dvor Legends 1.5.3" --notes "Семь отдельных постановочных Добивалити. Обычная боёвка сохранена."
