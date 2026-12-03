@@ -1,0 +1,39 @@
+extends RefCounted
+
+# Ordered by the stable save-game fighter index. The last beat gets the slow close-up.
+const TRACKS=[
+ ["Дворовый почерк","jab body hook"],["Красный пояс","front parry spin"],["Три этажа","low middle tornado"],
+ ["Глухой угол","jab jab body upper"],["На лопатки","clinch sweep throw"],["Над крышей","high tornado high"],
+ ["Восемь точек","elbow knee elbow flyingknee"],["Захлопнуть дверь","cross sweep shoulder"],["Поворот ключа","front slip spin"],
+ ["Гаражная двойка","body middle"],["Лисья петля","slip jab upper"],["Протокол","parry clinch wristthrow"],
+ ["После смены","shoulder hammer shoulder"],["Качели","slip hook slip upper"],["На расстоянии дюйма","intercept chain knee inch"],
+ ["Одна линия","parry chain chain chain palm"],["Полный оборот","middle cross high spin"],["Чужая инерция","parry wristthrow clinch throw"],
+ ["До гонга","jab elbow knee cross"],["В тесном коридоре","intercept clinch elbow hammer"],["Стальная хватка","hammer shoulder clinch throw"],
+ ["Выше сетки","low tornado high flyingknee"],["Пустой стакан","slip palm slip au front"],["Круг без разрыва","rasteira au meialua spin"],
+ ["Последний дубль","body clinch hammer elbow"],["Между кадрами","palm slip chain spin"],["У канатов","body jab body hook upper"],
+ ["Над рингом","front high tornado flyingknee"],["Текучая сталь","palm intercept shoulder hammer"],["Сборщик теней","palm"],
+ ["Дымовой след","blink chain slip high"],["Последний автобус","slip shoulder body hammer"]
+]
+static func combination(id:int) -> Array:
+	return [["←","↓","Рука"],["↓","→","Нога"],["→","←","Рука"],["←","→","Нога"]][id%4]
+
+static func moves(id:int) -> Array:
+	var result=[]
+	var kinds=TRACKS[id][1].split(" ")
+	for i in kinds.size():
+		result.append({"name":TRACKS[id][0],"kind":kinds[i],"cost":0,"power":0,"hand":i%2,"duration":.72 if i==kinds.size()-1 else .37})
+	return result
+
+const LINES=[
+ "Своих во дворе не бросают.","Пояс завязал покрепче.","До третьего удара редко доходит.",
+ "Гонг уже прозвенел.","Место на ковре свободно.","Выше только антенна.",
+ "Считай локти заново.","Ритм сбился? Так и задумано.","Поворот был за мной.",
+ "До гаража провожу.","Рыжего за углом не ждали?","Протокол подпишешь утром.",
+ "Всё, перекрытие держит.","Земля опять качнулась.","Мне и ладони хватило.",
+ "По центру очередь закрыта.","Круг замкнулся.","Спасибо за инерцию.",
+ "Последнее слово за левой.","Коридор свободен.","Нагрузка в пределах нормы.",
+ "Вот теперь приземлился.","Стакан цел? Тогда порядок.","Музыка кончилась, круг остался.",
+ "Смена окончена.","Ты видел только первый кадр.","У канатов стало тихо.",
+ "Крыши сегодня низко.","Сталь запоминает форму.","Твоё эхо заговорит моим голосом.",
+ "Дым рассеется раньше следа.","Мой автобус ещё не ушёл."
+]

@@ -1,0 +1,26 @@
+extends RefCounted
+
+# The first value sets preferred attack range; the other two are preferred
+# actions inside and outside that range. The ordinary style pool supplies variety.
+const PLANS=[
+ [153,"body","jab"],[174,"cross","high"],[182,"knee","middle"],[148,"upper","jab"],
+ [134,"throw","clinch"],[188,"middle","high"],[140,"elbow","middle"],[145,"throw","front"],
+ [180,"cross","front"],[159,"cross","middle"],[147,"hook","jab"],[137,"wristthrow","clinch"],
+ [136,"shoulder","cross"],[146,"upper","slip"],[165,"intercept","front"],[143,"chain","palm"],
+ [186,"cross","spin"],[134,"wristthrow","parry"],[155,"hook","low"],[141,"elbow","sweep"],
+ [132,"hammer","shoulder"],[183,"elbow","tornado"],[157,"slip","front"],[175,"rasteira","meialua"],
+ [139,"clinch","cross"],[162,"chain","spin"],[149,"body","jab"],[190,"cross","high"],
+ [151,"hammer","intercept"],[265,"palm","energy"],[320,"sweep","star"],[141,"shoulder","front"]
+]
+static func walk(actor, distance:float) -> float:
+	var reach:float=PLANS[actor.style_id][0]
+	if distance>reach+15:return actor.facing
+	if distance<reach-18:return -actor.facing*(.75 if reach>200 else .3)
+	return 0.0
+
+static func choice(id:int,distance:float,pool:Array) -> Array:
+	var plan:Array=PLANS[id]
+	var preferred=plan[1] if distance<=plan[0] else plan[2]
+	for row in pool:
+		if row[1]==preferred:return row
+	return []

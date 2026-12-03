@@ -1,0 +1,1086 @@
+class_name YardActor
+extends Node2D
+const Looks=preload("res://scripts/looks.gd")
+
+const ARM_A := 65.0
+const ARM_B := 63.0
+const LEG_A := 76.0
+const LEG_B := 78.0
+const ELBOW_MIN := deg_to_rad(8.0)
+const ELBOW_MAX := deg_to_rad(150.0)
+const KNEE_MIN := deg_to_rad(5.0)
+const KNEE_MAX := deg_to_rad(125.0)
+const VICTORY_HANDS=[Vector4(22, -103, 38, -17),Vector4(66, -55, 57, -50),Vector4(51, -77, 23, -24),Vector4(-13, -100, 22, -95),Vector4(60, -21, 82, -40),Vector4(28, -92, 75, -60),Vector4(0, -90, 41, -80),Vector4(60, -74, 31, -48),Vector4(88, -34, 21, -73),Vector4(35, -62, 72, -27),Vector4(19, -95, 55, -33),Vector4(50, -45, 78, -52),Vector4(61, 12, 90, -5),Vector4(30, -12, 25, -83),Vector4(84, -57, 33, -51),Vector4(63, -52, 57, -55),Vector4(16, -67, 80, -87),Vector4(54, -13, 89, -55),Vector4(25, -41, -19, -90),Vector4(35, -70, 52, -16),Vector4(14, 15, 72, -38),Vector4(74, -81, 14, -73),Vector4(36, -98, 81, 1),Vector4(94, -24, 31, -79),Vector4(22, 8, 73, -18),Vector4(72, -62, 49, -57),Vector4(26, -93, 25, -87),Vector4(87, -61, 84, -50),Vector4(84, -32, 7, -69),Vector4(72, -76, 82, -69),Vector4(20, -58, 94, -38),Vector4(42, -24, 64, -1)]
+const HEAD := Vector2(5, -144)
+const BODY := Vector2(0, -62)
+const SHOULDER := Vector2(0, -105)
+
+var facing := 1.0
+var fighter_name := "LEONID"
+var accent := Color("e7ae64")
+const SKIN_PALETTE := [Color(0.914, 0.828, 0.810), Color(0.900, 0.834, 0.710), Color(0.848, 0.759, 0.710), Color(0.862, 0.766, 0.770), Color(0.919, 0.814, 0.780), Color(0.919, 0.855, 0.770), Color(0.871, 0.793, 0.690), Color(0.924, 0.800, 0.780), Color(0.910, 0.828, 0.710), Color(0.867, 0.752, 0.750), Color(0.943, 0.759, 0.760), Color(0.895, 0.821, 0.770), Color(0.895, 0.772, 0.790), Color(0.838, 0.807, 0.770), Color(0.905, 0.828, 0.720), Color(0.910, 0.834, 0.760), Color(0.857, 0.724, 0.620), Color(0.876, 0.793, 0.720), Color(0.924, 0.779, 0.760), Color(0.890, 0.800, 0.790), Color(0.895, 0.793, 0.740), Color(0.919, 0.855, 0.860), Color(0.924, 0.841, 0.770), Color(0.814, 0.703, 0.620), Color(0.871, 0.759, 0.680), Color(0.895, 0.772, 0.620)]
+var skin_tint := Color.WHITE
+var health := 100.0
+var stamina := 100.0
+var stamina_cap := 100.0
+var score := 0.0
+var down := false
+var fall := 0.0
+var lean := 0.0
+var recoil := 0.0
+var recoil_speed := 0.0
+var velocity_x := 0.0
+var walk := 0.0
+var clock := 0.0
+var kick_clock := 0.0
+var kick_high := false
+var hit_flash := 0.0
+var anchor_y := 397.0
+var arms: Array = []
+var legs: Array = []
+var previous_hands: Array[Vector2] = []
+var hand_speeds: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var previous_foot := Vector2.ZERO
+var foot_speed := Vector2.ZERO
+var damage_cooldowns := {}
+var aim: Array = [null, null]
+var aim_timeout := [0.0, 0.0]
+var textures := {}
+var trails: Array = []
+var rng := RandomNumberGenerator.new()
+var arena_sprite:=false
+var arm_lost:=false
+var held_guard:=false
+var visual_identity:=-1
+var hero_id := 0
+var costume := 0
+var accessory := 0
+var accessories:Array=[]
+var is_police:=false
+var cuffed:=false
+var master_pose:=false
+var victory_pose:=false
+var counter_ready:=false
+var pose_drop:=0.0
+var fall_start_y:float=-1.0
+var seated := false
+var seed_cycle := 0.0
+var current_move: Dictionary = {}
+var move_elapsed := 0.0
+var move_duration := 0.8
+var move_hit := false
+var style_id := 0
+var stunned := 0.0
+var stun_length := 1.0
+var kick_mode := 0
+var kick_side := 1
+var knee_attack := false
+var standby := false
+var special_queue:Array=[]
+var special_name:String=""
+var special_action:=false
+var running_preview:=false
+var throw_start_x:=0.0
+var throw_grip_x:=0.0
+var throw_mode:=false
+var real_hp_max := 100.0
+var suit_textures := {}
+
+
+func _ready() -> void:
+	rng.randomize()
+	skin_tint = SKIN_PALETTE[clampi(hero_id, 0, SKIN_PALETTE.size()-1)]
+	for item in ["head", "torso", "upperarm", "forearm", "thigh", "shin", "foot", "shorts"]:
+		textures[item] = load("res://assets/art/" + item + ".svg")
+	for part in ["torso","upperarm","forearm","thigh","shin","fist","gi","jacket","pant","cuff","shoe","sleeve","wrist","barefoot"]:
+		textures[part]=load("res://assets/fighters/"+part+".png")
+	textures["sneaker"] = load("res://assets/art/sneaker.svg")
+	load_costume()
+	textures["head"]=(preload("res://assets/fighters/hood.svg") if hero_id==30 else preload("res://assets/fighters/yard_veteran.svg") if hero_id==31 else load("res://assets/fighters/face%d.png" % hero_id))
+	reset_pose()
+
+# Exact two-link solution. Distance is clamped using the angular limits first.
+# Every endpoint is rebuilt by forward kinematics, so lengths cannot drift.
+static func solve_two_link(target: Vector2, length_a: float, length_b: float, bend_sign: float, min_bend: float, max_bend: float) -> Vector2:
+	var near := sqrt(length_a * length_a + length_b * length_b + 2.0 * length_a * length_b * cos(max_bend))
+	var far := sqrt(length_a * length_a + length_b * length_b + 2.0 * length_a * length_b * cos(min_bend))
+	var distance := clampf(target.length(), near, far)
+	var direction := target.angle() if target.length() > 0.001 else PI / 2.0
+	var bend := acos(clampf((distance * distance - length_a * length_a - length_b * length_b) / (2.0 * length_a * length_b), -1.0, 1.0))
+	var shoulder := direction - atan2(length_b * sin(bend * bend_sign), length_a + length_b * cos(bend))
+	return Vector2(shoulder, bend * bend_sign)
+
+func reset_pose() -> void:
+	arms.clear()
+	legs.clear()
+	for i in range(2):
+		var pose := solve_two_link(Vector2(48 + i * 18, -45 + i * 20), ARM_A, ARM_B, -1, ELBOW_MIN, ELBOW_MAX)
+		arms.append({"angle": pose.x, "bend": pose.y, "av": 0.0, "bv": 0.0})
+		var leg := solve_two_link(Vector2(-29 if i == 0 else 36, 146), LEG_A, LEG_B, 1, KNEE_MIN, KNEE_MAX)
+		legs.append({"angle": leg.x, "bend": leg.y, "av": 0.0, "bv": 0.0})
+	previous_hands = [hand_global(0), hand_global(1)]
+	previous_foot = foot_global(1)
+
+func motor(joint: Dictionary, goal: Vector2, dt: float, leg: bool = false) -> void:
+	var response := (870.0 if kick_clock>0 else 280.0) if leg else 430.0
+	var damping := (47.0 if kick_clock>0 else 31.0) if leg else 35.0
+	joint.av = clampf(joint.av + (wrapf(goal.x - joint.angle, -PI, PI) * response - joint.av * damping) * dt, -15.0, 15.0)
+	joint.bv = clampf(joint.bv + ((goal.y - joint.bend) * response - joint.bv * damping) * dt, -18.0, 18.0)
+	joint.angle = wrapf(joint.angle + joint.av * dt, -PI, PI)
+	joint.bend += joint.bv * dt
+	var lo := KNEE_MIN if leg else -ELBOW_MAX
+	var hi := KNEE_MAX if leg else -ELBOW_MIN
+	if joint.bend < lo or joint.bend > hi:
+		joint.bend = clampf(joint.bend, lo, hi)
+		joint.bv = 0.0
+	# Avoid the upper leg folding behind the pelvis during kicks or impacts.
+	if leg:
+		joint.angle = clampf(joint.angle, deg_to_rad(-100), deg_to_rad(160))
+	else:
+		joint.angle = clampf(joint.angle, deg_to_rad(-155), deg_to_rad(155))
+
+func step(dt: float) -> void:
+	clock += dt
+	if seated:
+		seat_step(dt)
+		return
+	if running_preview:
+		run_step(dt)
+		return
+	update_action(dt)
+	hit_flash = maxf(0, hit_flash - dt)
+	for key in damage_cooldowns.keys():
+		damage_cooldowns[key] -= dt
+		if damage_cooldowns[key] <= 0:
+			damage_cooldowns.erase(key)
+	recoil_speed += (-recoil * 110.0 - recoil_speed * 16.0) * dt
+	recoil += recoil_speed * dt
+	if down:
+		fall = minf(1.0, fall + dt * 1.25)
+		rotation = -facing * smoothstep(0.0, 1.0, fall) * PI * 0.49
+		position.y = lerpf(fall_start_y if fall_start_y>=0 else anchor_y, 534.0, smoothstep(.12, .90, fall))
+		velocity_x *= exp(-6.0 * dt)
+		position.x = clampf(position.x + velocity_x * dt, 190, 1090)
+		for i in range(2):
+			motor(arms[i], Vector2(0.5 + i * 0.45, -1.2), dt)
+			motor(legs[i], Vector2(1.1 + i * 0.3, 0.6), dt, true)
+	else:
+		var tired := lerpf(0.45, 1.0, clampf(stamina / 24.0, 0.0, 1.0))
+		velocity_x = move_toward(velocity_x, walk * 132.0, dt * 550.0)
+		position.x = clampf(position.x + velocity_x * dt, 155, 1125)
+		var desired_drop:=12.0 if style_id==15 else (12.0+sin(clock*2.5)*5 if style_id==23 else 0.0)
+		if not current_move.is_empty():
+			var progress:float=clampf(move_elapsed/maxf(.01,move_duration),0,1)
+			if current_move.kind in ["throw","wristthrow"]:desired_drop=29*sin(progress*PI)
+			elif current_move.kind=="groin":desired_drop=84.0*sin(progress*PI)
+			elif current_move.kind=="lowchain":desired_drop=40.0
+			elif current_move.kind=="au":desired_drop=-65*sin(progress*PI)
+			elif current_move.kind in ["tornado","flyingknee"]:desired_drop=-38*sin(progress*PI)
+			elif current_move.kind=="meialua":desired_drop=22*sin(progress*PI)
+		pose_drop=lerpf(pose_drop,desired_drop,1.0-exp(-24.0*dt))
+		position.y = anchor_y+pose_drop
+		lean = lerpf(lean, walk * facing * 0.055 + recoil, 1.0 - exp(-16.0 * dt))
+		stamina = minf(stamina_cap, stamina + dt * (12.0 if aim[0] == null and aim[1] == null else 6.0))
+		for i in range(2):
+			var target := Vector2(45 + i * 17, -40 + i * 23)
+			if style_id == 3 or style_id == 10: target = Vector2(35 + i * 13, -59 + i * 7)
+			if style_id == 1: target = Vector2(58 + i * 12, -20 + i * 32)
+			if style_id == 4: target = Vector2(55 + i * 18, -9 + i * 16)
+			if style_id==26:target=Vector2(28+19*i,-64+7*i)
+			if style_id==27:target=Vector2(39+32*i,-34-i*8)
+			if style_id==28:target=Vector2(24+i*37,-27-i*9)
+			if style_id==29:target=Vector2(41+i*28,-49+sin(clock*2+i)*6)
+			if style_id==30:target=Vector2(37+i*44,-64+i*27)
+			if style_id==31:target=Vector2(31+i*22,3+sin(clock*3+i)*16)
+			if style_id==11:target=Vector2(65+i*12,-15+i*12)
+			if style_id==12:target=Vector2(32+i*15,24+i*10)
+			if style_id==13:target=Vector2(50+i*12,-20+sin(clock*2+i)*18)
+			if style_id==14:target=Vector2(32,-55) if i==0 else Vector2(83,-43)
+			if style_id==15:target=Vector2(66,-35) if i==0 else Vector2(82,-17)
+			if style_id==16:target=Vector2(37,-57) if i==0 else Vector2(58,-18)
+			if style_id==17:target=Vector2(62,-27) if i==0 else Vector2(77,-7)
+			if style_id==18:target=Vector2(76,-46) if i==0 else Vector2(39,-58)
+			if style_id==19:target=Vector2(38,-62) if i==0 else Vector2(55,-42)
+			if style_id==20:target=Vector2(34,-22) if i==0 else Vector2(46,-8)
+			if style_id==21:target=Vector2(39,-56) if i==0 else Vector2(62,-39)
+			if style_id==22:target=Vector2(53+sin(clock*2.8+i)*12,-19+sin(clock*2.8+i)*24)
+			if style_id==23:target=Vector2(50+sin(clock*3+i*PI)*22,-24+cos(clock*3+i*PI)*20)
+			if style_id==24:target=Vector2(30,-54) if i==0 else Vector2(42,-39)
+			if style_id==25:target=Vector2(67,-41) if i==0 else Vector2(51,-18)
+			if master_pose:target+=Vector2(10,-10 if i==0 else 8)
+			if victory_pose:
+				var pose:Vector4=VICTORY_HANDS[hero_id]
+				target=Vector2(pose.x,pose.y) if i==0 else Vector2(pose.z,pose.w)
+			if aim[i] != null:
+				target = aim[i]
+				stamina = maxf(0.0, stamina - dt * minf(8, absf(arms[i].av) * 1.6 + absf(arms[i].bv)))
+			var old_socket := SHOULDER + Vector2(-9 if i == 0 else 10, 0) + Vector2(lean * 68, 0)
+			var goal := solve_two_link(target + old_socket - shoulder_local(i), ARM_A, ARM_B, -1, ELBOW_MIN, ELBOW_MAX)
+			motor(arms[i], goal, dt * tired)
+			if aim_timeout[i] > 0:
+				aim_timeout[i] -= dt
+				if aim_timeout[i] <= 0:
+					aim[i] = null
+		for i in range(2):
+			var phase := clock * 9.0 + i * PI
+			var stride := sin(phase) * 24.0 if absf(walk) > 0.1 else 0.0
+			var lift := maxf(0, cos(phase)) * 13.0 if absf(walk) > 0.1 else 0.0
+			var foot_goal := Vector2((-29 if i == 0 else 36) + stride * walk * facing, 146 - lift)
+			foot_goal.y-=pose_drop/maxf(.1,scale.y)
+			if style_id == 1: foot_goal.x *= 1.15
+			if style_id==14:foot_goal.x=(-43 if i==0 else 43)+stride*walk*facing
+			if style_id==15:foot_goal.x=(-19 if i==0 else 22)+stride*.7*walk*facing
+			if style_id==16:foot_goal.x=(-49 if i==0 else 51)+stride*walk*facing
+			if style_id==17:foot_goal.x=(-40 if i==0 else 46)+stride*.8*walk*facing
+			if style_id==18:foot_goal.x=(-47 if i==0 else 35)+stride*walk*facing
+			if style_id==20:foot_goal.x=(-35 if i==0 else 40)+stride*.5*walk*facing
+			if style_id==21:foot_goal.x=(-43 if i==0 else 48)+stride*walk*facing
+			if style_id==22:foot_goal.x+=sin(clock*2.5+i*PI)*12
+			if style_id==23:foot_goal.x=(-44 if i==0 else 48)+sin(clock*3+i*PI)*16
+			if kick_clock > 0.0 and i == kick_side:
+				var t:=clampf(1.0-kick_clock/.62,0,1)
+				var base:=foot_goal
+				var chamber:=Vector2(46,49 if kick_mode==0 else 17)
+				var contact:=Vector2(147,72) if kick_mode==0 else (Vector2(139,-60) if kick_mode==1 else Vector2(92,-126))
+				if knee_attack:contact=Vector2(81,-45)
+				if t<.24:foot_goal=base.lerp(chamber,smoothstep(0,.24,t))
+				elif t<.51:foot_goal=chamber.lerp(contact,smoothstep(.24,.51,t))
+				elif t<.67:foot_goal=contact
+				elif t<.83:foot_goal=contact.lerp(chamber,smoothstep(.67,.83,t))
+				else:foot_goal=chamber.lerp(base,smoothstep(.83,1,t))
+			elif kick_clock>0:
+				foot_goal=Vector2(-34,146-pose_drop/maxf(.1,scale.y))
+			if not current_move.is_empty() and current_move.kind=="au":foot_goal=Vector2(-95 if i==1 else 75,110 if i==1 else 130)
+			var goal := solve_two_link(foot_goal - Vector2(-12 if i == 0 else 12, 0), LEG_A, LEG_B, 1, KNEE_MIN, KNEE_MAX)
+			if not current_move.is_empty() and current_move.kind=="groin" and i==0 and pose_drop>38:
+				goal=Vector2(PI/2,1.9)
+			motor(legs[i], goal, dt, true)
+		kick_clock = maxf(0.0, kick_clock - dt)
+	if not down:
+		if stunned > 0:
+			stunned = maxf(0.0, stunned - dt)
+			var tumble := sin((1.0 - stunned / stun_length) * PI)
+			rotation = -facing * tumble * (1.8 if throw_mode else 0.95)
+			position.y = anchor_y + tumble * 55
+			if throw_mode:
+				var t:=clampf(1-stunned/stun_length,0,1)
+				var land:=smoothstep(.24,.57,t)
+				var recover:=smoothstep(.69,1,t)
+				var grip:=lerpf(throw_start_x,throw_grip_x,smoothstep(0,.21,t))
+				position.x=clampf(grip-facing*102*smoothstep(.21,.57,t),155,1125)
+				rotation=-facing*(1.49*land+.48*sin(PI*minf(t/.57,1)))*(1-recover)
+				position.y=anchor_y-42*sin(PI*minf(t/.54,1))+(531-anchor_y)*land*(1-recover)
+		else:
+			rotation = lerp_angle(rotation, 0, 1.0 - exp(-12.0 * dt))
+			throw_mode=false
+	if not down and stunned<=0 and not current_move.is_empty():
+		var phase_:float=clampf(move_elapsed/maxf(.01,move_duration),0,1)
+		if current_move.kind=="au":rotation=-facing*PI*sin(phase_*PI)
+		elif current_move.kind=="meialua":rotation=-facing*.33*sin(phase_*PI)
+		elif current_move.kind=="tornado":rotation=-facing*.20*sin(phase_*PI)
+	for i in range(2):
+		var now := hand_global(i)
+		hand_speeds[i] = (now - previous_hands[i]) / maxf(0.0001, dt)
+		previous_hands[i] = now
+	var now_foot := foot_global(1)
+	foot_speed = (now_foot - previous_foot) / maxf(0.0001, dt)
+	previous_foot = now_foot
+	queue_redraw()
+
+func to_facing(p: Vector2) -> Vector2:
+	return Vector2(p.x * facing, p.y)
+
+func torso_turn() -> float:
+	if current_move.is_empty():return .04*sin(clock*2+style_id)
+	var beat=sin(PI*clampf(move_elapsed/maxf(move_duration,.01),0,1))
+	return beat*(-.28 if int(current_move.get("hand",1))==0 else .19)
+
+func shoulder_local(i: int) -> Vector2:
+	var socket := Vector2(25,-97) if i == 0 else Vector2(-26,-96)
+	if current_move.get("kind","")=="spin" and move_duration>0:
+		var phase := move_elapsed / move_duration
+		if phase > .18 and phase < .7: socket.x = -socket.x
+	socket.x*=1.0+torso_turn()
+	socket.y+=torso_turn()*(-8 if i==0 else 8)
+	return socket.rotated(lean*.15)+Vector2(lean*45,0)
+
+func arm_points(i: int) -> Array[Vector2]:
+	var start := shoulder_local(i)
+	var elbow := start + Vector2.from_angle(arms[i].angle) * ARM_A
+	var hand := elbow + Vector2.from_angle(arms[i].angle + arms[i].bend) * ARM_B
+	return [start, elbow, hand]
+
+func sleeve_points(i:int) -> Array[Vector2]:
+	return arm_points(i)
+
+func leg_points(i: int) -> Array[Vector2]:
+	var hip := Vector2(-12 if i == 0 else 12, 0)
+	var knee := hip + Vector2.from_angle(legs[i].angle) * LEG_A
+	var ankle := knee + Vector2.from_angle(legs[i].angle + legs[i].bend) * LEG_B
+	return [hip, knee, ankle]
+
+func hand_global(i: int) -> Vector2:
+	return to_global(to_facing(arm_points(i)[2]))
+
+func foot_global(i: int) -> Vector2:
+	return to_global(to_facing(leg_points(i)[2]))
+
+func head_global() -> Vector2:
+	return to_global(to_facing(HEAD + Vector2(lean * 63, 0)))
+
+func body_global() -> Vector2:
+	return to_global(to_facing(BODY + Vector2(lean * 45, 0)))
+
+func jab(i: int, high := true) -> void:
+	if down or stamina < 6:
+		return
+	aim[i] = Vector2(110, -62 if high else 20)
+	aim_timeout[i] = 0.24
+	stamina -= 4
+
+func kick(high: bool) -> void:
+	if down or kick_clock > 0 or stamina < 16:
+		return
+	kick_clock = 0.62
+	kick_high = high
+	stamina -= 16
+
+func receive_hit(damage: float, impulse: float, head_hit: bool) -> void:
+	health = maxf(0, health - damage)
+	velocity_x += impulse
+	recoil_speed += -facing * signf(impulse) * (1.4 if head_hit else 0.6)
+	hit_flash = 0.13
+	if health <= 0:
+		down = true
+		fall_start_y=position.y
+		fall = 0
+		velocity_x = clampf(impulse, -100, 100)
+		aim = [null, null]
+
+func bone(tex: Texture2D, start: Vector2, end: Vector2, width: float, length_value: float, tint := Color.WHITE) -> void:
+	draw_set_transform(start, (end - start).angle() - PI / 2, Vector2.ONE)
+	draw_texture_rect(tex, Rect2(-width / 2, -6, width, length_value + 12), false, tint)
+	draw_set_transform(Vector2.ZERO)
+
+func load_costume() -> void:
+	var idx := hero_id
+	if costume > 0 and costume<4: idx = 10 + costume
+	idx = clampi(idx, 0, 13)
+	for part in ["torso", "upperarm", "forearm", "thigh", "shin"]:
+		suit_textures[part] = load("res://assets/art/suit%d_%s.svg" % [idx,part])
+
+func _draw() -> void:
+	if arena_sprite:
+		preload("res://scripts/fight_sprite.gd").render(self)
+		return
+	var identity=hero_id
+	if visual_identity>=0:hero_id=visual_identity
+	draw_fighter()
+	hero_id=identity
+
+func draw_fighter() -> void:
+	if textures.is_empty() or arms.is_empty(): return
+	if costume>=4 or hero_id>=11:
+		draw_style_costume()
+		return
+	var dressed := hero_id != 2 or costume > 0
+	for i in range(2):
+		var pts := leg_points(i)
+		var p0 := to_facing(pts[0])
+		var p1 := to_facing(pts[1])
+		var p2 := to_facing(pts[2])
+		bone(textures.pant if dressed else textures.thigh,p0,p1,38,LEG_A,accent.lightened(.13) if dressed else skin_tint)
+		bone(textures.cuff if dressed else textures.shin,p1,p2,30,LEG_B,accent.lightened(.13) if dressed else skin_tint)
+		
+		draw_set_transform(p2,0,Vector2(facing,1))
+		draw_texture_rect(textures.shoe,Rect2(-15,-6,52,26),false)
+		draw_set_transform(Vector2.ZERO)
+		draw_extra_legs(p0,p1,p2)
+	draw_arm(0)
+	var face_dir:=facing
+	if not current_move.is_empty() and current_move.get("kind","")=="spin":
+		var phase:float=move_elapsed/move_duration
+		if phase>.18 and phase<.7: face_dir=-facing
+		draw_arc(to_facing(Vector2(30,30)),115,-1.7,1.2,28,Color(1,.78,.28,.35 if special_action else .15),5,true)
+	draw_set_transform(Vector2(lean*45*facing,0),lean*facing*0.15,Vector2(face_dir,1))
+	draw_texture_rect(textures.jacket if dressed else textures.torso,Rect2(-46,-125,92,141),false,accent.lightened(.13) if dressed else skin_tint)
+	if not dressed:
+		draw_texture_rect(textures.shorts,Rect2(-45,-12,90,67),false,Color(0.5,0.5,0.53))
+	draw_film_torso()
+	draw_extra_torso()
+	if has_any_accessory([2,11]):
+		draw_arc(Vector2(0,-104),22,0.15,PI-0.15,20,Color("bfc7cf") if has_accessory(11) else Color("e4be62"),3,true)
+		draw_circle(Vector2(0,-81),4,Color("e4be62"))
+	if has_any_accessory([3,8]):
+		draw_line(Vector2(-25,-105),Vector2(25,-12),Color("20242c"),6,true)
+		draw_style_box(bag_style(),Rect2(8,-28,38,29))
+	draw_set_transform(to_facing(HEAD+Vector2(lean*63,0)),-lean*facing*0.25,Vector2(face_dir,1))
+	draw_film_head()
+	if hero_id == 10:
+		draw_arc(Vector2(-1,-17),27,PI,TAU,20,Color("aa5e32"),7,true)
+	if hero_id == 4:
+		draw_line(Vector2(13,13),Vector2(27,15),Color("3b2928"),5,true)
+	if has_any_accessory([1,10]):
+		draw_colored_polygon(PackedVector2Array([Vector2(-32,-22),Vector2(-27,-43),Vector2(18,-43),Vector2(32,-24)]),Color("a73535") if has_accessory(10) else Color("1d283b"))
+		draw_line(Vector2(-30,-23),Vector2(44,-23),Color("263449"),8,true)
+		draw_line(Vector2(-12,-37),Vector2(2,-36),Color("c4c6bd"),2,true)
+	draw_head_accessory()
+	draw_extra_head()
+	if health < real_hp_max*0.45: draw_circle(Vector2(20,-2),5,Color(0.45,0.1,0.17,0.45))
+	if seated:
+		draw_line(Vector2(15,17),Vector2(26,17+sin(clock*7)*1.6),Color("704a38"),2,true)
+	draw_set_transform(Vector2.ZERO)
+	draw_arm(1)
+	draw_set_transform(Vector2.ZERO)
+	draw_cuffs()
+
+func bag_style() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("382f27")
+	box.border_color = Color("74604b")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(4)
+	return box
+
+func draw_arm(i: int) -> void:
+	var pts := sleeve_points(i)
+	var dressed := hero_id != 2 or costume > 0
+	var tint := accent.lightened(.13) if dressed else skin_tint
+	bone(textures.sleeve if dressed else textures.upperarm,to_facing(pts[0]),to_facing(pts[1]),32,ARM_A,tint)
+	bone(textures.wrist if dressed else textures.forearm,to_facing(pts[1]),to_facing(pts[2]),27,ARM_B,tint)
+	
+	draw_set_transform(to_facing(pts[2]),0,Vector2(facing,1))
+	draw_texture_rect(textures.fist,Rect2(-17,-18,38,34),false,skin_tint)
+	draw_wrist_accessory()
+	draw_extra_wrist()
+	if seated and i == 1 and sin(clock*1.65)>0.4:
+		draw_circle(Vector2(12,-7),2.3,Color("d9c5a2"))
+	draw_set_transform(Vector2.ZERO)
+
+func joint_cap(center: Vector2, radius: float, color: Color) -> void:
+	draw_circle(center,radius,Color("22252d"))
+	draw_circle(center,radius-1.5,color)
+
+func seat_step(dt: float) -> void:
+	seed_cycle = sin(clock*1.65+hero_id)
+	for i in range(2):
+		var goal := Vector2(.16 if i==0 else -.07, 1.69 if i==0 else 1.49)
+		motor(legs[i],goal,dt,true)
+		var reach := Vector2(20+i*8,82) if cuffed else (Vector2(30,-64) if i == 1 and seed_cycle>0.3 else Vector2(48,64+i*5))
+		motor(arms[i],solve_two_link(reach,ARM_A,ARM_B,-1,ELBOW_MIN,ELBOW_MAX),dt)
+	lean = sin(clock*1.2+hero_id)*0.015
+	queue_redraw()
+
+func start_move(move: Dictionary) -> void:
+	if down or stunned>0: return
+	current_move = move.duplicate()
+	move_elapsed = 0
+	move_duration = float(move.get("duration",0.8))
+	move_hit = false
+	stamina = maxf(0,stamina-float(move.get("cost",8)))
+
+func update_action(dt: float) -> void:
+	if current_move.is_empty() or down or stunned>0:
+		if stunned>0: aim=[null,null]
+		return
+	move_elapsed += dt
+	var phase := move_elapsed / move_duration
+	var kind: String = current_move.get("kind","jab")
+	var hand: int = current_move.get("hand",1)
+	if kind in ["low","middle","high","spin","front","knee","tornado","flyingknee","meialua"]:
+		kick_mode = 0 if kind=="low" else (2 if kind in ["high","spin","tornado","meialua"] else 1)
+		knee_attack=kind in ["knee","flyingknee"]
+		kick_clock = maxf(0.001,0.62*(1.0-phase))
+		aim=[Vector2(30,-60),Vector2(42,-40)]
+	elif kind=="au":
+		aim=[Vector2(38,-85),Vector2(45,-85)]
+	elif kind in ["throw","wristthrow","sweep","clinch","rasteira"]:
+		aim=[Vector2(70,-5),Vector2(98,5)] if phase>0.28 else [Vector2(35,10),Vector2(48,15)]
+		if kind in ["sweep","rasteira"]:
+			kick_clock = maxf(0.001,0.62*(1.0-phase))
+			kick_mode=0
+	elif kind=="shoulder":
+		aim=[Vector2(12,-32),Vector2(22,-15)]
+		recoil=.32*sin(phase*PI)
+	elif kind in ["chain","lowchain"]:
+		aim[hand]=Vector2(95,12 if kind=="lowchain" else -55) if phase>.18 and phase<.72 else Vector2(57,-20)
+		aim[1-hand]=Vector2(60,-25)
+	elif kind=="groin":
+		aim[hand]=Vector2(22,68) if phase<.25 else Vector2(105,65)
+		aim[1-hand]=Vector2(29,-34)
+	elif kind=="inch":
+		aim[hand]=Vector2(66,35) if phase<.38 else Vector2(92,43)
+		aim[1-hand]=Vector2(28,-25)
+	elif kind=="intercept":
+		aim[hand]=Vector2(108,-55) if phase>.14 else Vector2(77,-43)
+		aim[1-hand]=Vector2(26,-54)
+	elif kind in ["palm","parry"]:
+		aim[hand]=Vector2(102,-39) if kind=="palm" and phase>.23 else Vector2(80,-32)
+		aim[1-hand]=Vector2(51,-11)
+	elif kind=="guard":
+		aim=[Vector2(32,-66),Vector2(43,-58)]
+	elif kind=="slip":
+		aim=[Vector2(25,-58),Vector2(39,-50)]
+		recoil=-0.13*sin(phase*PI)
+	else:
+		var target := Vector2(-18,-25) if phase<0.24 else Vector2(112,-58)
+		if kind=="body": target=Vector2(20,42) if phase<0.24 else Vector2(110,30)
+		if kind=="upper": target=Vector2(28,65) if phase<0.24 else Vector2(84,-82)
+		if kind=="hook": target=Vector2(-25,-66) if phase<0.24 else Vector2(98,-54)
+		if kind=="hammer":target=Vector2(15,-100) if phase<.24 else Vector2(105,-32)
+		if kind=="elbow": target=Vector2(5,-58) if phase<0.24 else Vector2(75,-40)
+		if phase>0.68: target=Vector2(40,-42)
+		aim[hand]=target
+		aim[1-hand]=Vector2(32,-52)
+	if phase>=1:
+		current_move={}
+		aim=[null,null]
+		kick_clock=0
+
+func invariant_report() -> Dictionary:
+	var max_error := 0.0
+	var illegal := 0
+	for i in range(2):
+		var p := arm_points(i)
+		max_error = maxf(max_error, absf(p[0].distance_to(p[1]) - ARM_A))
+		max_error = maxf(max_error, absf(p[1].distance_to(p[2]) - ARM_B))
+		if arms[i].bend > -ELBOW_MIN + 0.0001 or arms[i].bend < -ELBOW_MAX - 0.0001:
+			illegal += 1
+		p = leg_points(i)
+		max_error = maxf(max_error, absf(p[0].distance_to(p[1]) - LEG_A))
+		max_error = maxf(max_error, absf(p[1].distance_to(p[2]) - LEG_B))
+		if legs[i].bend < KNEE_MIN - 0.0001 or legs[i].bend > KNEE_MAX + 0.0001:
+			illegal += 1
+	return {"max_bone_error": max_error, "illegal_joints": illegal}
+
+
+func run_step(dt:float) -> void:
+	for i in 2:
+		var phase:=clock*9.5+i*PI
+		motor(legs[i],Vector2(1.35+sin(phase)*.62,.68+maxf(0,-sin(phase))*.9),dt,true)
+		motor(arms[i],Vector2(1.05-sin(phase)*.65,-1.6),dt)
+	lean=.08
+	queue_redraw()
+
+func cloth_segment(a:Vector2,b:Vector2,width:float,color:Color,trim:Color=Color.TRANSPARENT,part:String="pant") -> void:
+	bone(textures[part],a,b,width+4,a.distance_to(b),color.lightened(.12))
+	if trim.a>0:
+		var n:=(b-a).normalized().orthogonal()*width*.24
+		draw_line(a.lerp(b,.12)+n,b.lerp(a,.09)+n*.8,trim.darkened(.15),2,true)
+
+func draw_style_arm(i:int,look:Dictionary) -> void:
+	var pts:=sleeve_points(i)
+	var kind:String=look.kind
+	var clothed:bool=kind in ["gi","track","sambo","police","swat","work","overalls","coat","drunk","dragon","kungfugi","changshan","blazer","walker","hakama","leather"]
+	var tint:Color=(Color("656b68") if kind=="work" else Color(look.top)).darkened(.12 if i==0 else 0)
+	if clothed:
+		cloth_segment(to_facing(pts[0]),to_facing(pts[1]),32,tint,Color(look.trim) if kind=="dragon" else Color.TRANSPARENT,"sleeve")
+		
+		cloth_segment(to_facing(pts[1]),to_facing(pts[2]),26,tint,Color(look.trim) if kind=="dragon" else Color.TRANSPARENT,"wrist")
+	else:
+		bone(textures.upperarm,to_facing(pts[0]),to_facing(pts[1]),32,ARM_A,skin_tint)
+		joint_cap(to_facing(pts[1]),11,Color("cd936f")*skin_tint)
+		bone(textures.forearm,to_facing(pts[1]),to_facing(pts[2]),27,ARM_B,skin_tint)
+	if look.has("tattoo") and not clothed:draw_arm_ink(to_facing(pts[0]),to_facing(pts[1]),str(look.tattoo))
+	if i==1 and hero_id in [24,28] and not current_move.is_empty():
+		var extension=sin(PI*clampf(move_elapsed/maxf(.01,move_duration),0,1))
+		var wrist=to_facing(pts[2])
+		var length_value=(67 if hero_id==28 else 41)*extension
+		var blade=PackedVector2Array([wrist+Vector2(0,-6),wrist+Vector2(facing*length_value,-13),wrist+Vector2(facing*length_value*.78,2),wrist+Vector2(0,7)])
+		draw_colored_polygon(blade,Color("aebfc6") if hero_id==28 else Color("76828a"))
+	var metal_arm:bool=kind=="endo" or (look.get("cyberarm",false) and i==0)
+	if metal_arm:
+		draw_mech_segment(to_facing(pts[0]),to_facing(pts[1]),23)
+		draw_mech_segment(to_facing(pts[1]),to_facing(pts[2]),19)
+	elif int(look.get("robot",-1))==1 and i==1:
+		draw_mech_segment(to_facing(pts[1]).lerp(to_facing(pts[2]),.25),to_facing(pts[1]).lerp(to_facing(pts[2]),.75),16)
+	draw_set_transform(to_facing(pts[2]),0,Vector2(facing,1))
+	if metal_arm:
+		draw_style_box(colored_box(Color("9eb7b9"),4),Rect2(-14,-17,30,31))
+		for y in [-8,0,8]:draw_line(Vector2(-10,y),Vector2(12,y),Color("3a575f"),3,true)
+	elif kind in ["boxing","savate"] or look.get("gloves",false):
+		draw_style_box(colored_box(Color(look.trim),6),Rect2(-19,-20,42,39))
+		draw_line(Vector2(-14,9),Vector2(14,9),Color(look.pants),7,true)
+	elif style_id in [15,17] and (current_move.is_empty() or current_move.get("kind","") in ["palm","parry","clinch","wristthrow"]):
+		draw_style_box(colored_box(Color("ce9875")*skin_tint,5),Rect2(-10,-14,23,28))
+		for finger in 3:draw_line(Vector2(0+finger*4,-10),Vector2(0+finger*4,-23),Color("ce9875")*skin_tint,3,true)
+	else:
+		draw_texture_rect(textures.fist,Rect2(-17,-18,38,34),false,skin_tint)
+		if kind in ["thai","shorts","dobok"]:
+			draw_line(Vector2(-12,9),Vector2(12,9),Color("d7d0b9") if kind!="dobok" else Color(look.trim),8,true)
+			draw_line(Vector2(-12,5),Vector2(12,5),Color("8c877a"),1,true)
+	draw_wrist_accessory()
+	draw_extra_wrist()
+	if is_police and i==1:
+		var swing:float=sin(clampf(move_elapsed/maxf(.1,move_duration),0,1)*PI) if not current_move.is_empty() else 0
+		var tip:=Vector2(0,-69).rotated(-.35+swing*2.0)
+		draw_line(Vector2.ZERO,tip,Color("10181e"),10,true)
+		draw_line(Vector2(2,0),tip+Vector2(2,0),Color("56616a"),2,true)
+		draw_circle(tip,5,Color("151f25"))
+	draw_set_transform(Vector2.ZERO)
+
+func colored_box(color:Color,radius:int=4) -> StyleBoxFlat:
+	var style:=StyleBoxFlat.new()
+	style.bg_color=color
+	style.border_color=color.darkened(.5)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(radius)
+	return style
+
+func draw_head_accessory() -> void:
+	if is_police:
+		draw_colored_polygon(PackedVector2Array([Vector2(-33,-25),Vector2(-35,-47),Vector2(24,-50),Vector2(33,-24)]),Color("354a60"))
+		draw_line(Vector2(-31,-25),Vector2(32,-25),Color("9c3537"),9,true)
+		draw_line(Vector2(-22,-20),Vector2(47,-20),Color("142331"),7,true)
+		draw_colored_polygon(PackedVector2Array([Vector2(3,-41),Vector2(13,-41),Vector2(13,-31),Vector2(8,-26),Vector2(3,-31)]),Color("d5b66c"))
+	if has_accessory(4):
+		draw_line(Vector2(-28,-24),Vector2(29,-24),Color("b63334"),11,true)
+		draw_colored_polygon(PackedVector2Array([Vector2(-29,-24),Vector2(-56,-7),Vector2(-39,-29)]),Color("a8292d"))
+	if has_accessory(5):
+		draw_arc(Vector2(0,-17),27,PI,TAU,20,Color("202127"),18,true)
+		draw_line(Vector2(-29,-19),Vector2(28,-19),Color("44464b"),9,true)
+	if has_accessory(6):
+		draw_style_box(colored_box(Color("202a33")),Rect2(6,-15,26,14))
+		draw_line(Vector2(-22,-14),Vector2(10,-9),Color("b6aa76"),3,true)
+	if has_any_accessory([1,10]) and costume>=4:
+		draw_colored_polygon(PackedVector2Array([Vector2(-32,-22),Vector2(-27,-43),Vector2(18,-43),Vector2(32,-24)]),Color("a73535") if has_accessory(10) else Color("1d283b"))
+		draw_line(Vector2(-30,-23),Vector2(44,-23),Color("263449"),8,true)
+
+func draw_wrist_accessory() -> void:
+	if has_any_accessory([7,9,12]):
+		var color:=Color("d4af51") if has_accessory(7) else (Color("e4e0d4") if has_accessory(9) else Color("315aa0"))
+		draw_line(Vector2(-13,9),Vector2(13,9),color,9,true)
+		if has_accessory(7): draw_circle(Vector2(4,8),6,Color("ece0b9"))
+
+func draw_style_costume() -> void:
+	var look:Dictionary=Looks.POLICE if is_police else (Looks.character_look(hero_id,costume) if hero_id>=11 else Looks.look(hero_id,costume))
+	var kind:String=look.kind
+	var top:=Color(look.top)
+	var pants:=Color(look.pants)
+	var trim:=Color(look.trim)
+	var shorts:bool=kind in ["shorts","thai","boxing","sambo"]
+	var boots:bool=kind in ["boxing","savate","vest","track","police","swat","work","overalls","coat","drunk","telnyashka"]
+	for i in 2:
+		var pts:=leg_points(i)
+		var p0:=to_facing(pts[0])
+		var p1:=to_facing(pts[1])
+		var p2:=to_facing(pts[2])
+		if shorts:
+			bone(textures.thigh,p0,p1,38,LEG_A,skin_tint)
+			joint_cap(p1,13,Color("cd936f")*skin_tint)
+			bone(textures.shin,p1,p2,30,LEG_B,skin_tint)
+			cloth_segment(p0,p0.lerp(p1,.55 if kind!="shorts" else .72),43,pants,trim)
+		else:
+			cloth_segment(p0,p1,40,pants,trim)
+			
+			cloth_segment(p1,p2,33,pants,trim,"cuff")
+		if kind=="endo":
+			draw_mech_segment(p0,p1,28)
+			draw_mech_segment(p1,p2,23)
+		if look.get("capoeira",false):
+			draw_line(p0.lerp(p1,.1)+Vector2(12,0),p1+Vector2(12,0),Color("4b9c66"),4,true)
+		if look.get("prison",false):
+			draw_line(p0,p1,Color("c4c7b2"),4,true)
+		draw_set_transform(p2,0,Vector2(facing,1))
+		if look.has("shoe") and str(look.shoe)!="bare":
+			var shoe:String=look.shoe
+			var shoe_color:Color={"kungfu":Color("171e25"),"yellow":Color("e6c32c"),"white":Color("e3e2d5"),"brown":Color("594338"),"black":Color("19232a")}[shoe]
+			draw_texture_rect(textures.shoe,Rect2(-16,-9,54,28),false,shoe_color.lightened(.4))
+			draw_line(Vector2(-13,13),Vector2(34,13),Color("c9c8b6") if shoe!="yellow" else Color("161f27"),4,true)
+			if shoe=="yellow":draw_line(Vector2(-5,-3),Vector2(25,8),Color("172029"),5,true)
+			elif shoe in ["white","kungfu"]:draw_line(Vector2(-4,-3),Vector2(15,-1),shoe_color.lightened(.2),3,true)
+		elif boots and kind in ["police","swat","work","overalls","coat","drunk","telnyashka"]:
+			draw_style_box(colored_box(Color("17242e")),Rect2(-14,-23,28,38))
+			draw_style_box(colored_box(Color("111a22"),7),Rect2(-15,-6,52,26))
+			draw_line(Vector2(-13,16),Vector2(35,16),Color("3a464f"),4,true)
+		elif boots:
+			if kind!="track": draw_style_box(colored_box(trim),Rect2(-14,-23,28,38))
+			draw_texture_rect(textures.shoe,Rect2(-15,-6,52,26),false,trim)
+		else:
+			draw_texture_rect(textures.barefoot,Rect2(-14,-11,50,28),false,skin_tint)
+			
+		if kind=="endo":
+			draw_style_box(colored_box(Color("9eb7b9"),4),Rect2(-14,-7,48,23))
+			for x in [0,10,20]:draw_line(Vector2(x,4),Vector2(x,13),Color("3d5960"),2,true)
+		draw_set_transform(Vector2.ZERO)
+		draw_extra_legs(p0,p1,p2)
+	draw_style_arm(0,look)
+	var face_dir:=facing
+	if not current_move.is_empty() and current_move.get("kind","")=="spin":
+		var phase:float=move_elapsed/move_duration
+		if phase>.18 and phase<.7: face_dir=-facing
+		draw_arc(to_facing(Vector2(30,30)),115,-1.7,1.2,28,Color(1,.78,.28,.35),5,true)
+	draw_set_transform(Vector2(lean*45*facing,0),lean*facing*.15,Vector2(face_dir,1))
+	draw_texture_rect(textures.torso,Rect2(-42,-121,84,135),false,skin_tint)
+	if kind not in ["shorts","thai","boxing","capoeira"]:
+		
+		draw_texture_rect(textures.gi if kind in ["gi","sambo","dobok","kungfugi","hakama"] else textures.jacket,Rect2(-46,-126,94,145),false,top.lightened(.12))
+		if hero_id==12:
+			draw_set_transform(Vector2(lean*45*facing,0),lean*facing*.15,Vector2(face_dir,1))
+			draw_style_box(colored_box(top,28),Rect2(-43,-99,108,111))
+		
+		if kind in ["gi","sambo","dobok","kungfugi","hakama"]:
+			draw_colored_polygon(PackedVector2Array([Vector2(-17,-123),Vector2(12,-121),Vector2(3,-76)]),Color("cb9472")*skin_tint)
+			draw_line(Vector2(-19,-122),Vector2(27,-24),trim,7,true)
+			draw_line(Vector2(14,-121),Vector2(-6,-77),trim,7,true)
+			draw_line(Vector2(-34,-15),Vector2(32,-15),Color("22242a"),12,true)
+			draw_line(Vector2(4,-15),Vector2(18,32),Color("22242a"),10,true)
+			draw_line(Vector2(7,-15),Vector2(-2,28),Color("30323a"),9,true)
+		elif kind=="vest":
+			draw_colored_polygon(PackedVector2Array([Vector2(-16,-123),Vector2(11,-122),Vector2(20,9),Vector2(-11,9)]),Color("bc866a")*skin_tint)
+			for y in 3: draw_circle(Vector2(26,-65+y*21),3,trim)
+		elif kind not in ["tank","dragon","changshan","blazer","walker","leather"]:
+			draw_line(Vector2(1,-116),Vector2(1,9),trim,3,true)
+			draw_line(Vector2(-29,-95),Vector2(25,-95),trim,7,true)
+	else:
+		draw_style_box(colored_box(pants),Rect2(-39,-7,78,35))
+		draw_line(Vector2(-37,-4),Vector2(37,-4),trim,10,true)
+		draw_line(Vector2(-10,6),Vector2(-15,19),trim,2,true)
+		draw_line(Vector2(-10,6),Vector2(-4,19),trim,2,true)
+	if kind=="tank":
+		draw_line(Vector2(-11,-114),Vector2(9,-114),Color("c89472"),12,true)
+		draw_line(Vector2(-23,-88),Vector2(-20,2),top.darkened(.2),2,true)
+	if kind=="dragon":
+		for x in [-31,27]:draw_line(Vector2(x,-107),Vector2(x,10),trim,7,true)
+		draw_line(Vector2(0,-113),Vector2(0,-24),trim,2,true)
+	if kind=="changshan":
+		draw_style_box(colored_box(top),Rect2(-12,-126,25,18))
+		for y in [-100,-77,-54,-31]:
+			draw_line(Vector2(13,y),Vector2(28,y),trim,3,true)
+			draw_circle(Vector2(28,y),3,trim)
+	if kind=="blazer":
+		draw_colored_polygon(PackedVector2Array([Vector2(-13,-120),Vector2(11,-118),Vector2(18,9),Vector2(-13,9)]),trim)
+		draw_colored_polygon(PackedVector2Array([Vector2(-30,-109),Vector2(-13,-122),Vector2(6,-64),Vector2(-8,-49)]),top.lightened(.15))
+		draw_colored_polygon(PackedVector2Array([Vector2(15,-121),Vector2(33,-102),Vector2(8,-47),Vector2(1,-66)]),top.lightened(.10))
+		for y in [-35,-9]:draw_circle(Vector2(21,y),3,trim)
+	if kind=="walker":
+		for x in [-22,15]:draw_style_box(colored_box(top.darkened(.13)),Rect2(x,-84,20,21))
+		draw_line(Vector2(-36,-3),Vector2(33,-3),Color("413931"),8,true)
+		draw_style_box(colored_box(Color("bcaa72")),Rect2(-4,-10,14,15))
+	if kind=="leather":
+		draw_line(Vector2(-18,-119),Vector2(-5,-43),Color("74786f"),6,true)
+		draw_line(Vector2(19,-117),Vector2(6,-43),Color("74786f"),6,true)
+	if kind=="hakama":
+		draw_colored_polygon(PackedVector2Array([Vector2(-35,-4),Vector2(34,-4),Vector2(60,103),Vector2(-49,103)]),pants)
+		for x in [-26,-9,9,25]:draw_line(Vector2(x,-1),Vector2(x*1.5,98),pants.lightened(.15),2,true)
+	if is_police or kind=="police":
+		draw_line(Vector2(-35,-104),Vector2(-20,-107),Color("b53736"),7,true)
+		draw_line(Vector2(22,-107),Vector2(37,-101),Color("b53736"),7,true)
+		draw_colored_polygon(PackedVector2Array([Vector2(-4,-109),Vector2(5,-109),Vector2(10,-61),Vector2(2,-52),Vector2(-4,-62)]),Color("162632"))
+		draw_colored_polygon(PackedVector2Array([Vector2(20,-81),Vector2(31,-81),Vector2(31,-67),Vector2(25,-61),Vector2(20,-67)]),Color("d5b66c"))
+	if kind=="work":
+		for x in [-23,34]:draw_line(Vector2(x,-100),Vector2(x,7),Color("d3d7cd"),9,true)
+		draw_line(Vector2(-34,-35),Vector2(55,-35),Color("e4e6da"),9,true)
+	if kind=="overalls":
+		draw_style_box(colored_box(top.darkened(.18)),Rect2(-19,-78,43,67))
+		for x in [-20,20]:draw_line(Vector2(x,-111),Vector2(x,-54),trim,6,true)
+	if kind=="coat":
+		draw_colored_polygon(PackedVector2Array([Vector2(-39,-18),Vector2(43,-18),Vector2(57,77),Vector2(-42,77)]),top)
+		for y in [-65,-35,-5,26]:draw_circle(Vector2(13,y),3,trim)
+	if kind=="telnyashka":
+		for y in range(-99,4,13):draw_line(Vector2(-31,y),Vector2(30,y),Color("31527b"),6,true)
+		for hole in [Vector2(-13,-58),Vector2(20,-25)]:draw_circle(hole,6,Color("c28c70"))
+	if kind=="drunk":
+		for patch in [Vector2(-24,-34),Vector2(20,-72),Vector2(8,-10)]:draw_circle(patch,8,top.darkened(.25))
+		draw_line(Vector2(-16,-117),Vector2(-6,-34),Color("b1a998"),5,true)
+	if kind=="swat":
+		draw_style_box(colored_box(Color("18232b")),Rect2(-33,-104,63,85))
+		for y in [-85,-62,-39]:draw_line(Vector2(-27,y),Vector2(25,y),Color("43505b"),5,true)
+	draw_film_torso()
+	draw_extra_torso()
+	if has_any_accessory([2,11]):
+		draw_arc(Vector2(0,-104),22,.15,PI-.15,20,Color("bfc7cf") if has_accessory(11) else Color("e4be62"),3,true)
+		draw_circle(Vector2(0,-81),4,Color("e4be62"))
+	if has_any_accessory([3,8]):
+		draw_line(Vector2(-25,-105),Vector2(25,-12),Color("20242c"),6,true)
+		draw_style_box(bag_style(),Rect2(8,-28,48 if has_accessory(8) else 38,34 if has_accessory(8) else 29))
+	draw_set_transform(to_facing(HEAD+Vector2(lean*63,0)),-lean*facing*.25,Vector2(face_dir,1))
+	draw_film_head()
+	if not str(look.band).is_empty():
+		draw_line(Vector2(-28,-24),Vector2(29,-24),Color(look.band),9,true)
+		draw_line(Vector2(-25,-24),Vector2(-55,-5+sin(clock*5)*5),Color(look.band),7,true)
+	if hero_id==5 and costume in [4,5]: draw_arc(Vector2(-1,-17),27,PI,TAU,20,Color("a65e35"),7,true)
+	draw_character_hat(look)
+	draw_head_accessory()
+	draw_extra_head()
+	if health<real_hp_max*.45: draw_circle(Vector2(20,-2),5,Color(.45,.1,.17,.45))
+	draw_set_transform(Vector2.ZERO)
+	draw_style_arm(1,look)
+	draw_cuffs()
+
+func has_accessory(value:int) -> bool:
+	return value in accessories or accessory==value
+func has_any_accessory(values:Array) -> bool:
+	return values.any(func(value):return has_accessory(int(value)))
+
+func draw_cuffs() -> void:
+	if not cuffed:return
+	var p:=to_facing(sleeve_points(0)[2])
+	var q:=to_facing(sleeve_points(1)[2])
+	for wrist in [p,q]:
+		draw_arc(wrist,10,0,TAU,20,Color("172028"),6,true)
+		draw_arc(wrist,10,0,TAU,20,Color("a6b7bc"),3,true)
+	draw_line(p,q,Color("a6b7bc"),4,true)
+	draw_circle(p.lerp(q,.5),4,Color("e1e6df"))
+
+func draw_character_hat(look:Dictionary) -> void:
+	var hat:String=look.get("hat","")
+	if hat in ["helmet","whitehelmet"]:
+		var color:=Color("deb733") if hat=="helmet" else Color("d9ddd8")
+		draw_colored_polygon(PackedVector2Array([Vector2(-31,-21),Vector2(-28,-40),Vector2(-18,-53),Vector2(0,-57),Vector2(18,-53),Vector2(28,-40),Vector2(31,-21)]),color)
+		draw_arc(Vector2(-1,-22),30,PI,TAU,24,color,22,true)
+		draw_line(Vector2(-32,-20),Vector2(40,-20),color,9,true)
+		draw_line(Vector2(-2,-49),Vector2(-2,-27),color.lightened(.2),5,true)
+	if hat in ["police","uscap"]:
+		draw_colored_polygon(PackedVector2Array([Vector2(-33,-25),Vector2(-35,-47),Vector2(24,-50),Vector2(33,-24)]),Color(look.top))
+		draw_line(Vector2(-31,-25),Vector2(32,-25),Color(look.trim),8,true)
+		draw_line(Vector2(-22,-20),Vector2(47,-20),Color("142331"),7,true)
+		draw_circle(Vector2(9,-35),6,Color("d1b564"))
+	if hat=="swat":
+		draw_arc(Vector2(0,-18),29,PI,TAU,24,Color("24313c"),22,true)
+		draw_line(Vector2(-28,-20),Vector2(36,-20),Color("53626a"),8,true)
+		draw_style_box(colored_box(Color("26313b")),Rect2(-5,3,36,18))
+	if hat in ["knit","furcap","beret"]:
+		var color:=Color("3d403b") if hat=="knit" else (Color("292825") if hat=="furcap" else Color("3b78b2"))
+		draw_arc(Vector2(-1,-17),28,PI,TAU,24,color,22,true)
+		draw_line(Vector2(-29,-19),Vector2(30,-19),color.lightened(.12),11,true)
+		if hat=="beret":draw_circle(Vector2(15,-32),5,Color("d7c36e"))
+		if hat=="furcap":
+			draw_style_box(colored_box(color,8),Rect2(-32,-50,64,33))
+			for x in range(-25,25,8):draw_line(Vector2(x,-43),Vector2(x+3,-23),Color("45423a"),3,true)
+
+# Cosmetic overlays follow the same rigid bones as the original body.
+func equipped_in(first:int,last:int) -> int:
+	for id in range(first,last+1):
+		if has_accessory(id):return id
+	return -1
+
+func draw_extra_head() -> void:
+	var hat:=equipped_in(13,17)
+	if hat==13:
+		draw_line(Vector2(-28,-24),Vector2(29,-24),Color("e9e3cf"),10,true)
+		draw_circle(Vector2(8,-24),5,Color("be3637"))
+		draw_line(Vector2(-28,-23),Vector2(-51,-6),Color("e9e3cf"),7,true)
+	elif hat==14:
+		draw_style_box(colored_box(Color("354c49"),14),Rect2(-35,-48,66,27))
+		draw_line(Vector2(-27,-22),Vector2(28,-22),Color("192b2c"),7,true)
+		draw_circle(Vector2(12,-35),5,Color("c9ad61"))
+	elif hat==15:
+		draw_line(Vector2(-28,-24),Vector2(31,-24),Color("246c88"),10,true)
+		draw_line(Vector2(14,-22),Vector2(47,-22),Color("1a4c64"),8,true)
+	elif hat==16:
+		draw_style_box(colored_box(Color("514942"),11),Rect2(-33,-49,66,35))
+		draw_style_box(colored_box(Color("978a72"),8),Rect2(-38,-29,20,49))
+		draw_style_box(colored_box(Color("978a72"),8),Rect2(22,-29,17,42))
+		draw_line(Vector2(-23,-36),Vector2(24,-36),Color("b5a78e"),14,true)
+	elif hat==17:
+		draw_arc(Vector2(0,-21),29,PI,TAU,24,Color("b5c5cd"),23,true)
+		draw_line(Vector2(-33,-20),Vector2(40,-20),Color("70858e"),8,true)
+		draw_line(Vector2(0,-44),Vector2(0,-24),Color("e4e8dc"),4,true)
+	if has_any_accessory([43,44]):
+		var rim:=Color("dfbf68") if has_accessory(44) else Color("5e929d")
+		draw_style_box(colored_box(rim,5),Rect2(-5,-17,38,18))
+		draw_style_box(colored_box(Color("152c37"),3),Rect2(-2,-14,15,11))
+		draw_style_box(colored_box(Color("152c37"),3),Rect2(17,-14,13,11))
+		draw_line(Vector2(-25,-13),Vector2(-4,-11),rim,3,true)
+
+func draw_extra_torso() -> void:
+	var vest:=equipped_in(18,22)
+	if vest>=18:
+		var color:Color=[Color("2b2629"),Color("426780"),Color("e49c35"),Color("763a43"),Color("e7e3ce")][vest-18]
+		if vest==22:
+			draw_style_box(colored_box(color,8),Rect2(-37,-114,74,117))
+			for row in 10:draw_line(Vector2(-36,-103+row*10),Vector2(36,-103+row*10),Color("294b68"),4,true)
+		else:
+			for side in [-1,1]:
+				var x:float=-39 if side==-1 else 8
+				draw_style_box(colored_box(color,7),Rect2(x,-113,31,116))
+				draw_line(Vector2(x+4,-106),Vector2(x+4,-6),color.lightened(.25),2,true)
+				draw_style_box(colored_box(color.darkened(.22),3),Rect2(x+4,-51,23,23))
+				draw_line(Vector2(x+4,-48),Vector2(x+27,-48),Color("b9a87b"),2,true)
+			if vest==20:
+				for y in [-84,-34]:draw_line(Vector2(-38,y),Vector2(38,y),Color("dedfc7"),9,true)
+			elif vest==21:
+				for y in [-88,-63,-38]:draw_line(Vector2(-37,y),Vector2(36,y),color.darkened(.3),3,true)
+			elif vest==19:
+				draw_circle(Vector2(23,-78),6,Color("d9ba67"))
+	if has_accessory(23):
+		draw_style_box(colored_box(Color("a24b3a"),4),Rect2(-30,-122,59,19))
+		draw_style_box(colored_box(Color("a24b3a"),4),Rect2(14,-110,20,66))
+		for y in range(-109,-43,12):draw_line(Vector2(14,y),Vector2(34,y),Color("d2b17b"),3,true)
+	if has_any_accessory([24,25]):
+		draw_arc(Vector2(0,-108),25,.15,PI-.15,24,Color("c8b372"),2,true)
+		if has_accessory(24):
+			draw_line(Vector2(0,-85),Vector2(0,-61),Color("e0c175"),6,true)
+			draw_line(Vector2(-8,-78),Vector2(8,-78),Color("e0c175"),5,true)
+		else:
+			draw_style_box(colored_box(Color("b4bfc3"),4),Rect2(-7,-84,15,23))
+			draw_line(Vector2(-3,-78),Vector2(4,-78),Color("4a646b"),2,true)
+	if has_any_accessory([41,42]):
+		var color:=Color("202c37") if has_accessory(41) else Color("72503b")
+		draw_line(Vector2(-28,-112),Vector2(29,-25),color.lightened(.25),9,true)
+		if has_accessory(41):
+			draw_style_box(colored_box(color,9),Rect2(-47,-101,26,82))
+			draw_style_box(colored_box(color.lightened(.12),4),Rect2(-48,-61,28,30))
+		else:
+			draw_style_box(colored_box(color,5),Rect2(10,-34,48,43))
+			draw_line(Vector2(13,-17),Vector2(54,-17),Color("bd9869"),3,true)
+	var belt:=equipped_in(26,30)
+	if belt>=26:
+		var color:=Color("ae3335") if belt==26 else (Color("ba955f") if belt==30 else Color("222d32"))
+		draw_style_box(colored_box(color,3),Rect2(-43,-4,86,14))
+		draw_style_box(colored_box(Color("c4a45e"),2),Rect2(-6,-6,17,18))
+		if belt==28:
+			draw_style_box(colored_box(Color("3a4c5b"),6),Rect2(-13,5,49,26))
+			draw_line(Vector2(-7,13),Vector2(29,13),Color("bca374"),2,true)
+		elif belt==29:
+			draw_line(Vector2(2,3),Vector2(-6,40),Color("172126"),9,true)
+			draw_line(Vector2(4,3),Vector2(22,32),Color("172126"),9,true)
+		elif belt==30:
+			for x in [-37,17]:
+				draw_style_box(colored_box(Color("8c6b44"),4),Rect2(x,7,25,31))
+				draw_circle(Vector2(x+12,14),2,Color("d3bc81"))
+
+func draw_extra_legs(p0:Vector2,p1:Vector2,p2:Vector2) -> void:
+	var knee:=equipped_in(31,32)
+	if knee==31:
+		draw_circle(p1,19,Color("1b2b36"))
+		draw_circle(p1,13,Color("506474"))
+		draw_line(p1+Vector2(-9,-5),p1+Vector2(9,-5),Color("9cabad"),3,true)
+	var shin:=equipped_in(33,36)
+	if knee==32 or shin>=33:
+		var angle:float=(p2-p1).angle()-PI/2
+		draw_set_transform(p1,angle)
+		var length_:float=p1.distance_to(p2)
+		var color:Color=Color("7d3035") if knee==32 else ([Color("e9e4d5"),Color("a93639"),Color("c4bda4"),Color("293d53")][shin-33])
+		var y:float=10 if knee==32 else (length_*.28 if shin!=36 else length_*.75)
+		var height:float=length_*.70 if knee==32 else (length_*.65 if shin!=36 else 15)
+		draw_style_box(colored_box(color,6),Rect2(-17,y,34,height))
+		if knee==32:draw_line(Vector2(0,y+5),Vector2(0,y+height-5),color.lightened(.25),5,true)
+		else:
+			for line_ in 3:draw_line(Vector2(-15,y+4+line_*7),Vector2(15,y+4+line_*7),color.darkened(.25),2,true)
+		draw_set_transform(Vector2.ZERO)
+
+func draw_extra_wrist() -> void:
+	var item:=equipped_in(37,40)
+	if item<0:return
+	var color:Color=[Color("182632"),Color("a32f38"),Color("624b36"),Color("b7c4c9")][item-37]
+	draw_style_box(colored_box(color,4),Rect2(-12,-9,25,28 if item==37 else 17))
+	if item==37:
+		for x in [-8,0,8]:draw_line(Vector2(x,8),Vector2(x,17),Color("4b5d67"),2,true)
+	elif item==38:
+		for y in [-6,0,6]:draw_line(Vector2(-11,y),Vector2(12,y),Color("d38680"),2,true)
+	elif item==39:
+		for x in [-6,3]:draw_circle(Vector2(x,-1),2,Color("c3ad74"))
+	else:
+		draw_circle(Vector2(0,0),8,Color("e1e2d2"))
+		draw_line(Vector2.ZERO,Vector2(0,-5),Color("263642"),2,true)
+		draw_line(Vector2.ZERO,Vector2(4,2),Color("263642"),2,true)
+
+func film_look() -> Dictionary:
+	if hero_id>=11:return Looks.character_look(hero_id,costume)
+	if costume>=4:return Looks.look(hero_id,costume)
+	return {}
+
+func draw_film_head() -> void:
+	var look:=film_look()
+	if int(look.get("robot",-1))==2:
+		draw_texture_rect(preload("res://assets/art/metalhead10.svg"),Rect2(-31,-42,69,86),false)
+		return
+	draw_texture_rect(textures.head,Rect2(-30,-42,66,82),false,Color.WHITE)
+	if look.get("longhair",false):
+		draw_colored_polygon(PackedVector2Array([Vector2(-26,-28),Vector2(-20,-39),Vector2(-16,-8),Vector2(-19,47),Vector2(-31,35)]),Color("222b2d"))
+	if look.get("shades",false):
+		draw_style_box(colored_box(Color("101d23"),3),Rect2(2,-10,31,12))
+		draw_line(Vector2(5,-8),Vector2(14,-6),Color("698088"),2,true)
+		draw_line(Vector2(-19,-9),Vector2(3,-5),Color("15272d"),3,true)
+	if int(look.get("robot",-1))==1:
+		draw_colored_polygon(PackedVector2Array([Vector2(9,-34),Vector2(28,-27),Vector2(27,-10),Vector2(37,4),Vector2(25,14),Vector2(28,29),Vector2(13,32),Vector2(6,16),Vector2(12,0)]),Color("9aafb0"))
+		draw_polyline(PackedVector2Array([Vector2(9,-33),Vector2(11,-12),Vector2(7,3),Vector2(12,17),Vector2(13,31)]),Color("533b35"),4,true)
+		draw_style_box(colored_box(Color("293e45")),Rect2(14,-8,15,12))
+		draw_circle(Vector2(22,-2),5,Color("dc3c37"))
+		draw_circle(Vector2(22,-2),2,Color("ffe6b1"))
+		draw_line(Vector2(16,20),Vector2(26,19),Color("344f58"),4,true)
+		draw_line(Vector2(14,-24),Vector2(24,-21),Color("d9dfce"),2,true)
+		draw_circle(Vector2(2,-1),3,Color("ede4d0"))
+		draw_circle(Vector2(3,-1),1.5,Color("283a3e"))
+
+func draw_film_torso() -> void:
+	var look:=film_look()
+	if look.is_empty():return
+	var kind:String=look.kind
+	if look.get("tie",false):
+		draw_colored_polygon(PackedVector2Array([Vector2(-2,-112),Vector2(5,-112),Vector2(12,-58),Vector2(5,-48),Vector2(0,-58)]),Color("782f32") if hero_id==19 else Color("263b42"))
+	if look.get("pinstripe",false):
+		for x in [-30,-20,20,30]:draw_line(Vector2(x,-105),Vector2(x,0),Color("78828a"),1,true)
+	if look.get("prison",false):
+		draw_rect(Rect2(12,-91,25,17),Color("e0dbc5"))
+		for x in [17,22,27,32]:draw_line(Vector2(x,-87),Vector2(x,-78),Color("485b58"),2,true)
+	if look.get("sash",false) or look.get("capoeira",false):
+		var color:=Color("b54a39") if look.get("sash",false) else Color("419968")
+		draw_line(Vector2(-37,-8),Vector2(36,-8),color,7,true)
+		draw_line(Vector2(15,-7),Vector2(26,36),color,5,true)
+		draw_line(Vector2(18,-7),Vector2(5,26),Color("d5bc68"),4,true)
+	if look.has("tattoo"):
+		var ink:=Color("39433c")
+		match str(look.tattoo):
+			"grigor":
+				draw_arc(Vector2(0,-72),22,0,TAU,20,ink,3,true)
+				for side in [-1,1]:
+					draw_circle(Vector2(side*10,-79),4,ink)
+					draw_line(Vector2(side*7,-95),Vector2(side*14,-106),ink,4,true)
+				draw_colored_polygon(PackedVector2Array([Vector2(-15,-63),Vector2(0,-51),Vector2(15,-63),Vector2(0,-69)]),ink)
+				draw_arc(Vector2(0,-29),13,0,TAU,12,ink,2,true)
+			"boyka":
+				draw_line(Vector2(0,-106),Vector2(0,-54),ink,5,true)
+				draw_line(Vector2(-20,-91),Vector2(20,-91),ink,5,true)
+				for x in [-25,25]:
+					draw_arc(Vector2(x,-72),11,.2,PI*1.8,12,ink,3,true)
+					draw_line(Vector2(x,-57),Vector2(x*.6,-41),ink,3,true)
+			"trejo":
+				draw_circle(Vector2(0,-92),6,ink)
+				draw_colored_polygon(PackedVector2Array([Vector2(-3,-85),Vector2(4,-85),Vector2(13,-58),Vector2(-12,-58)]),ink)
+				for angle in range(8):
+					var vector:=Vector2.from_angle(angle*TAU/8)
+					draw_line(Vector2(0,-76)+vector*20,Vector2(0,-76)+vector*28,ink,2,true)
+				for x in [-24,22]:
+					draw_arc(Vector2(x,-39),9,0,PI*1.7,13,ink,2,true)
+			"silver":
+				draw_colored_polygon(PackedVector2Array([Vector2(-18,-99),Vector2(-8,-77),Vector2(-28,-77)]),Color("ae3e37"))
+	if kind=="endo":
+		draw_style_box(colored_box(Color("304b54"),10),Rect2(-33,-113,67,115))
+		for y in [-95,-77,-59,-41]:
+			for side in [-1,1]:
+				draw_line(Vector2(side*5,y),Vector2(side*28,y+7),Color("b7cac5"),6,true)
+		draw_line(Vector2(0,-111),Vector2(0,1),Color("95b2b5"),12,true)
+		for y in [-100,-82,-64,-46,-28,-10]:draw_circle(Vector2(0,y),5,Color("d5ded0"))
+		draw_circle(Vector2(0,-109),12,Color("b9c9c4"))
+		draw_line(Vector2(-30,-110),Vector2(30,-110),Color("d5ded0"),6,true)
+		draw_style_box(colored_box(Color("8aa5aa")),Rect2(-34,-3,69,27))
+		for x in [-22,22]:draw_circle(Vector2(x,11),10,Color("344e56"));draw_circle(Vector2(x,11),4,Color("ccd8d0"))
+	elif int(look.get("robot",-1))==1:
+		draw_colored_polygon(PackedVector2Array([Vector2(6,-101),Vector2(29,-95),Vector2(19,-82),Vector2(31,-69),Vector2(15,-57),Vector2(4,-76)]),Color("324b52"))
+		for y in [-91,-80,-69]:draw_line(Vector2(10,y),Vector2(24,y+4),Color("bdc9bd"),5,true)
+		if health<real_hp_max*.6:
+			draw_style_box(colored_box(Color("94aeb2")),Rect2(-29,-42,20,28))
+			for y in [-35,-25]:draw_line(Vector2(-25,y),Vector2(-12,y),Color("324c55"),3,true)
+
+func draw_mech_segment(start:Vector2,end:Vector2,width:float) -> void:
+	draw_line(start,end,Color("273d45"),width+4,true)
+	draw_line(start,end,Color("9bb3b5"),width,true)
+	var normal:Vector2=(end-start).normalized().orthogonal()*width*.23
+	draw_line(start+normal,end+normal,Color("d1dacf"),width*.17,true)
+	draw_line(start-normal,end-normal,Color("405c66"),width*.2,true)
+	for point in [start,end]:
+		draw_circle(point,width*.46,Color("314d57"))
+		draw_circle(point,width*.28,Color("bacac5"))
+		draw_circle(point,width*.12,Color("4a6267"))
+
+func draw_arm_ink(start:Vector2,end:Vector2,pattern:String) -> void:
+	var direction:Vector2=(end-start).normalized()
+	var normal:Vector2=direction.orthogonal()
+	var color:=Color("3b473d")
+	for n in 4:
+		var point:Vector2=start.lerp(end,.23+n*.15)
+		draw_line(point-normal*(9 if n%2==0 else 6),point+normal*9+direction*6,color,3,true)
+		if pattern in ["boyka","grigor"]:draw_line(point-normal*7,point+direction*10,color,2,true)
