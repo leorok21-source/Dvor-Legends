@@ -48,7 +48,7 @@ func button(rect: Rect2,label: String,action: Callable,primary: bool=false,disab
 func portrait(id: int,pos: Vector2,size: float=52.0,tint: Color=Color.WHITE) -> void:
 	var color:=Color(Data.HEROES[id].color)
 	box(Rect2(pos,Vector2(size,size)),color.darkened(.55),color.darkened(.12),9)
-	if not head_cache.has(id): head_cache[id]=(preload("res://assets/fighters/hood.svg") if id==30 else preload("res://assets/fighters/yard_veteran.svg") if id==31 else load("res://assets/fighters/face%d.png" % id))
+	if not head_cache.has(id):head_cache[id]=preload("res://scripts/portrait_bank.gd").texture(id)
 	draw_texture_rect(head_cache[id],Rect2(pos+Vector2(size*.12,-size*.02),Vector2(size*.76,size*.95)),false,tint)
 	if int(game.data.fighters[id].accessory)==1:
 		draw_line(pos+Vector2(8,12),pos+Vector2(size-5,12),Color("16212d"),8)
@@ -939,8 +939,8 @@ func slot_machine() -> void:
 	casino_base("ОДНОРУКИЙ БАНДИТ")
 	var state:Dictionary=game.data.casino_state
 	var spinning:bool=state.get("phase","")=="spin"
-	text("Три одинаковых: 7 ×80 · BAR ×20 · колокол ×10 · вишни ×5 · лимон ×3",Vector2(640,158),16,GOLD,false,true)
-	text("Две вишни — ×3. Остальные сочетания — без выплаты.",Vector2(640,190),16,MUTED,false,true)
+	text("Три одинаковых: 7 ×159 · BAR ×39 · колокол ×19 · вишни ×9 · лимон ×5",Vector2(640,158),16,GOLD,false,true)
+	text("Две вишни — ×5. Остальные сочетания — без выплаты.",Vector2(640,190),16,MUTED,false,true)
 	casino_panel(Rect2(80,212,968,291),Color("432522"),22)
 	for bulb in 31:
 		var glow:Color=Color("e0bd73") if posmod(bulb+int(game.clock*4),3)!=0 else Color("8e6d40")
@@ -1027,7 +1027,7 @@ func playing_card(card:int,rect:Rect2,hidden:bool=false) -> void:
 		for point in points:card_suit(suit_,center+Vector2(point.x*rect.size.x,point.y*rect.size.y),rect.size.x*.105)
 
 func blackjack_table() -> void:
-	casino_base("БЛЭКДЖЕК · ДИЛЕР СТОИТ НА 17 · БЛЭКДЖЕК 3:2")
+	casino_base("БЛЭКДЖЕК · ДИЛЕР СТОИТ НА 17 · ПОБЕДА 2:1 · БЛЭКДЖЕК 3:1")
 	casino_felt(Rect2(281,122,956,413))
 	var state:Dictionary=game.data.casino_state
 	var active:bool=state.get("phase","")=="play"
@@ -1055,8 +1055,8 @@ func poker_table() -> void:
 	casino_felt(Rect2(79,208,1122,302))
 	var state:Dictionary=game.data.casino_state
 	var active:bool=state.get("phase","")=="hold"
-	text("Роял ×250 · Стрит-флеш ×50 · Каре ×25 · Фулл-хаус ×9 · Флеш ×6",Vector2(640,153),17,GOLD,false,true)
-	text("Стрит ×4 · Тройка ×3 · Две пары ×2 · Пара ×1",Vector2(640,187),17,MUTED,false,true)
+	text("Роял ×499 · Стрит-флеш ×99 · Каре ×49 · Фулл-хаус ×17 · Флеш ×11",Vector2(640,153),17,GOLD,false,true)
+	text("Стрит ×7 · Тройка ×5 · Две пары ×3 · Пара ×1",Vector2(640,187),17,MUTED,false,true)
 	var cards:Array=state.get("cards",[])
 	for i in 5:
 		var rect:=Rect2(130+i*211,220,175,220)

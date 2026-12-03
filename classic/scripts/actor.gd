@@ -91,7 +91,7 @@ func _ready() -> void:
 		textures[part]=load("res://assets/fighters/"+part+".png")
 	textures["sneaker"] = load("res://assets/art/sneaker.svg")
 	load_costume()
-	textures["head"]=load("res://assets/fighters/face%d.png" % hero_id)
+	textures["head"]=preload("res://scripts/portrait_bank.gd").texture(hero_id)
 	reset_pose()
 
 # Exact two-link solution. Distance is clamped using the angular limits first.
@@ -417,7 +417,7 @@ func _draw() -> void:
 	var face_dir:=facing
 	if not current_move.is_empty() and current_move.get("kind","")=="spin":
 		var phase:float=move_elapsed/move_duration
-		if phase>.18 and phase<.7: face_dir=-facing
+		
 		draw_arc(to_facing(Vector2(30,30)),115,-1.7,1.2,28,Color(1,.78,.28,.35 if special_action else .15),5,true)
 	begin_head_draw(face_dir)
 	draw_film_head()
@@ -727,7 +727,7 @@ func draw_style_costume() -> void:
 	var face_dir:=facing
 	if not current_move.is_empty() and current_move.get("kind","")=="spin":
 		var phase:float=move_elapsed/move_duration
-		if phase>.18 and phase<.7: face_dir=-facing
+		
 		draw_arc(to_facing(Vector2(30,30)),115,-1.7,1.2,28,Color(1,.78,.28,.35),5,true)
 	begin_head_draw(face_dir)
 	draw_film_head()

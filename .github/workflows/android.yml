@@ -44,7 +44,6 @@ jobs:
           test -f "$PROJECT_DIR/project.godot"
           cp -a combat/. "$PROJECT_DIR/"
           cp classic/scripts/actor.gd "$PROJECT_DIR/scripts/actor.gd"
-          python3 -m pip install --quiet cairosvg
           python3 - "$PROJECT_DIR" <<'MERGE'
           import pathlib, sys
           root=pathlib.Path(sys.argv[1])
@@ -134,36 +133,9 @@ jobs:
           s=s.replace('textures["head"]=load("res://assets/fighters/face%d.png" % hero_id)','textures["head"]=load("res://assets/fighters/face%d.svg" % hero_id) if hero_id>=32 else load("res://assets/fighters/face%d.png" % hero_id)',1)
           s=s.replace('if style_id==25:target=Vector2(67,-41) if i==0 else Vector2(51,-18)','if style_id==25:target=Vector2(67,-41) if i==0 else Vector2(51,-18)\n\t\t\tif style_id>=32:\n\t\t\t\tvar stance:int=NEW_STANCES.get(style_id,0)\n\t\t\t\ttarget=Vector2(35+i*15,-55+i*12) if stance in [3,6,21] else (Vector2(55+i*12,-20+i*12) if stance in [4,20] else Vector2(48+i*16,-38+i*15))',1)
           p.write_text(s)
-          # Original stylized portrait assets; no existing face files overwritten.
-          import math
-          for i in range(10):
-              skin=['#b78461','#d6a184','#d9a88f','#bc8d6b','#d4a68d','#c49a79','#e2b598','#b9825a','#c79975','#8b5d43'][i]
-              hair=['#282320','#392a22','#594031','#302b27','#40352b','#332a25','#c5ae7d','#29241e','#262321','#191b1c'][i]
-              bald=i in [3,9]
-              jaw=[30,26,23,30,25,29,25,22,21,24][i]
-              brow=['#332923','#564032','#5e4837','#544136','#463328','#51372d','#876d4d','#483126','#3a2920','#332923'][i]
-              hairpath='' if bald else f'<path d="M16 31 Q10 8 36 6 Q65 0 77 23 L76 39 Q65 27 59 24 Q33 33 19 43Z" fill="{hair}"/>'
-              beard=f'<path d="M25 66 Q44 88 67 65 L61 89 Q43 98 31 82Z" fill="{hair}" opacity=".55"/>' if i in [1,4,5] else ''
-              glasses='<path d="M22 44 H75 L70 56 H52 L47 49 L42 56 H25Z" fill="#22292e"/>' if i==9 else ''
-              svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="120" viewBox="0 0 96 120"><defs><linearGradient id="s"><stop stop-color="{skin}"/><stop offset="1" stop-color="#79533e"/></linearGradient></defs><path d="M34 83 L32 112 Q48 120 65 111 L62 82Z" fill="url(#s)"/><path d="M19 32 Q13 17 35 12 Q65 4 76 30 L77 52 L83 62 L74 66 Q{48+jaw} 91 52 94 Q{48-jaw} 91 20 65Z" fill="url(#s)" stroke="#634837" stroke-width="1"/>{hairpath}<path d="M27 43 L43 40 M54 40 L69 43" stroke="{brow}" stroke-width="4" stroke-linecap="round"/><path d="M28 48 L42 48 M55 48 L68 48" stroke="#f0ded0" stroke-width="3"/><circle cx="38" cy="48" r="2.5" fill="#332c29"/><circle cx="64" cy="48" r="2.5" fill="#332c29"/><path d="M50 48 L46 63 L56 64 M36 75 Q49 72 62 75" fill="none" stroke="#704939" stroke-width="2"/>{beard}{glasses}</svg>'
-              (root/'assets/fighters'/f'face{32+i}.svg').write_text(svg)
           # Validate every new data row and all variant indices before packaging.
           p=root/'tests/cinema16.gd'
-          p.write_text('extends SceneTree\nfunc _initialize():\n\tvar data=preload("res://scripts/data.gd").new()\n\tvar specials=preload("res://scripts/specials.gd")\n\tvar moves=preload("res://scripts/moves.gd")\n\tvar finishes=preload("res://scripts/finishers.gd")\n\tassert(data.HEROES.size()==42 and data.fighters.size()==42)\n\tfor id in range(32,42):\n\t\tassert(moves.for_style(id).size()>3)\n\t\tassert(finishes.moves(id).size()>1)\n\t\tassert(load("res://assets/fighters/face%d.svg"%id)!=null)\n\t\tfor variant in range(3):\n\t\t\tassert(specials.variant_sequence(id,variant).size()>0)\n\t\t\tassert(not data.Looks.look(id,variant+4).is_empty())\n\tprint("CINEMA16 OK")\n\tquit()\n')
-          # Repair the latest ten portraits only. Preserve all existing faces.
-          import subprocess
-          faces=root/'assets/fighters'
-          for i in range(32,42):
-              subprocess.run(['cairosvg',str(faces/f'face{i}.svg'),'-o',str(faces/f'face{i}.png')],check=True)
-          p=root/'scripts/actor.gd'
-          s=p.read_text().replace('load("res://assets/fighters/face%d.svg" % hero_id) if hero_id>=32 else load("res://assets/fighters/face%d.png" % hero_id)','load("res://assets/fighters/face%d.png" % hero_id)')
-          p.write_text(s)
-          p=root/'scripts/ui.gd'
-          s=p.read_text().replace('load("res://assets/fighters/face%d.png" % id) if id<32 else load("res://assets/fighters/face%d.svg" % id)','load("res://assets/fighters/face%d.png" % id)')
-          p.write_text(s)
-          p=root/'tests/cinema16.gd'
-          s=p.read_text().replace('face%d.svg','face%d.png')
-          p.write_text(s)
+          p.write_text('extends SceneTree\nfunc _initialize():\n\tvar data=preload("res://scripts/data.gd").new()\n\tvar specials=preload("res://scripts/specials.gd")\n\tvar moves=preload("res://scripts/moves.gd")\n\tvar finishes=preload("res://scripts/finishers.gd")\n\tassert(data.HEROES.size()==42 and data.fighters.size()==42)\n\tfor id in range(32,42):\n\t\tassert(moves.for_style(id).size()>3)\n\t\tassert(finishes.moves(id).size()>1)\n\t\tassert(load("res://assets/fighters/face%d.png"%id)!=null)\n\t\tfor variant in range(3):\n\t\t\tassert(specials.variant_sequence(id,variant).size()>0)\n\t\t\tassert(not data.Looks.look(id,variant+4).is_empty())\n\tprint("CINEMA16 OK")\n\tquit()\n')
           # Draw the kicking leg in front of the garment, in both costume paths.
           p=root/'scripts/actor.gd'
           s=p.read_text()
@@ -193,17 +165,6 @@ jobs:
           s=p.read_text()
           s=re.sub(r'^export_filter=.*$', 'export_filter="all_resources"',s,flags=re.M)
           p.write_text(s)
-          # Explicit references prevent the exporter omitting dynamically loaded portraits.
-          p=root/'scripts/portrait_bank.gd'
-          p.write_text('extends RefCounted\nconst FACES={\n'+',\n'.join(f'{i}:preload("res://assets/fighters/face{i}.png")' for i in range(26,42) if (root/'assets/fighters'/f'face{i}.png').exists())+'\n}\n')
-          for filename in ['actor.gd','ui.gd']:
-              p=root/'scripts'/filename
-              s=p.read_text()
-              if filename=='actor.gd':
-                  s=s.replace('textures["head"]=load("res://assets/fighters/face%d.png" % hero_id)','textures["head"]=preload("res://scripts/portrait_bank.gd").FACES.get(hero_id) if preload("res://scripts/portrait_bank.gd").FACES.has(hero_id) else load("res://assets/fighters/face%d.png" % hero_id)',1)
-              else:
-                  s=s.replace('load("res://assets/fighters/face%d.png" % id))','(preload("res://scripts/portrait_bank.gd").FACES.get(id) if preload("res://scripts/portrait_bank.gd").FACES.has(id) else load("res://assets/fighters/face%d.png" % id)))',1)
-              p.write_text(s)
           # Neck mask follows the collar; no triangular shoulder remnants.
           p=root/'scripts/actor.gd'
           s=p.read_text()
@@ -212,15 +173,8 @@ jobs:
           assert old in s
           s=s.replace(old,new,1)
           p.write_text(s)
-          # Use the same dedicated portrait in roster and live actor.
-          p=root/'scripts/actor.gd'
-          s=p.read_text()
-          marker='\treset_pose()\n'
-          idx=s.index(marker,s.index('func _ready()'))
-          s=s[:idx]+'\tif hero_id==31: textures["head"]=preload("res://assets/fighters/yard_veteran.svg")\n'+s[idx:]
-          p.write_text(s)
           MERGE
-          sed -i 's/^version\/code=.*/version\/code=60/;s/^version\/name=.*/version\/name="1.5.9"/' "$PROJECT_DIR/export_presets.cfg"
+          sed -i 's/^version\/code=.*/version\/code=61/;s/^version\/name=.*/version\/name="1.5.10"/' "$PROJECT_DIR/export_presets.cfg"
           python3 - "$PROJECT_DIR/scripts/main.gd" <<'FIX'
           import pathlib, sys, re
           p = pathlib.Path(sys.argv[1])
@@ -241,9 +195,9 @@ jobs:
           print("::add-mask::" + s["password"], flush=True)
           env = dict(os.environ, GODOT_ANDROID_KEYSTORE_RELEASE_PATH=str(p), GODOT_ANDROID_KEYSTORE_RELEASE_USER=s["alias"], GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=s["password"])
           project = next(pathlib.Path("project").rglob("project.godot")).parent
-          output = str(pathlib.Path("out/Dvor-Legends-1.5.9.apk").resolve())
+          output = str(pathlib.Path("out/Dvor-Legends-1.5.10.apk").resolve())
           try:
-              for args in (["--editor", "--import"], ["--quit-after", "120"], ["--script", "res://tests/arena15.gd"], ["--script", "res://tests/cinema16.gd"]):
+              for args in (["--editor", "--import"], ["--quit-after", "120"], ["--script", "res://tests/arena15.gd"], ["--script", "res://tests/cinema16.gd"], ["--script", "res://tests/patch1510.gd"]):
                   run = subprocess.run(["./godot", "--headless", "--path", str(project), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
                   print(run.stdout, flush=True)
                   if run.returncode or "SCRIPT ERROR" in run.stdout or "Parse Error" in run.stdout or "Failed to load script" in run.stdout:
@@ -253,14 +207,14 @@ jobs:
               p.unlink(missing_ok=True)
           PY
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.5.9.apk
-          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.5.9.apk
-          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.5.9.apk > "$RUNNER_TEMP/dvor-badging.txt"
+          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.5.10.apk
+          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.5.10.apk
+          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.5.10.apk > "$RUNNER_TEMP/dvor-badging.txt"
           if grep -q application-debuggable "$RUNNER_TEMP/dvor-badging.txt"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Dvor-Legends-1.5.9-APK
-          path: out/Dvor-Legends-1.5.9.apk
+          name: Dvor-Legends-1.5.10-APK
+          path: out/Dvor-Legends-1.5.10.apk
 
       - name: Render and verify the actual battle scene
         run: |
@@ -269,10 +223,13 @@ jobs:
           xvfb-run -a ./godot --path "$PROJECT_DIR" --rendering-method gl_compatibility --resolution 1280x720 --script res://tests/arena15.gd -- --capture 2>&1 | tee "$RUNNER_TEMP/battle.log"
           ! grep -E 'SCRIPT ERROR|Parse Error' "$RUNNER_TEMP/battle.log"
           test -s out/battle.png
+          DVOR_SHOTS="$PWD/out" xvfb-run -a ./godot --path "$PROJECT_DIR" --rendering-method gl_compatibility --resolution 1280x720 --script res://tests/patch1510.gd -- --capture 2>&1 | tee "$RUNNER_TEMP/portrait-check.log"
+          ! grep -E 'SCRIPT ERROR|Parse Error' "$RUNNER_TEMP/portrait-check.log"
+          test -s out/alkash.png && test -s out/cinema.png && test -s out/collar.png
       - name: Publish tested APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="hybrid-1.5.9-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" out/Dvor-Legends-1.5.9.apk out/battle.png --target "$GITHUB_SHA" --title "Dvor Legends 1.5.9" --notes "Исправлен формат портретов десяти новых бойцов."
+          tag="hybrid-1.5.10-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" out/Dvor-Legends-1.5.10.apk out/battle.png out/alkash.png out/cinema.png out/collar.png --target "$GITHUB_SHA" --title "Dvor Legends 1.5.10" --notes "Исправлены лица, плечи и воротники. Чистые выигрыши казино удвоены."
