@@ -289,7 +289,7 @@ func torso_point(point: Vector2) -> Vector2:
 func shoulder_local(i: int) -> Vector2:
 	# Right-facing art exposes the rear (near) shoulder on the left.
 	# Socket, garment and head share one rigid torso transform.
-	return torso_point(Rig25.project_socket(22.0 if i == 0 else -22.0, SHOULDER.y + 8.0, rig_profile().y))
+	return torso_point(Rig25.project_socket(31.0 if i == 0 else -31.0, SHOULDER.y - 5.0, rig_profile().y))
 
 func hip_local(i: int) -> Vector2:
 	var hip := Rig25.project_socket(20.0 if i == 0 else -20.0, 0.0, rig_profile().y)
@@ -365,18 +365,18 @@ func receive_hit(damage: float, impulse: float, head_hit: bool) -> void:
 		aim = [null, null]
 
 func shoulder_cap(pts:Array[Vector2],tint:Color,part:String="sleeve") -> void:
-	# Texture overlap follows the shoulder socket and upper arm, without a flat colored disk.
-	var start:Vector2=to_facing(pts[0])
-	var end:Vector2=to_facing(pts[1])
-	var inward:Vector2=to_facing(torso_point(Vector2(0,-100)))
-	var width:float=36.0*rig_profile().z
-	draw_set_transform(start,(end-start).angle()-PI/2.0,Vector2.ONE)
-	draw_texture_rect(textures[part],Rect2(-width/2.0,-18.0,width,42.0),false,depth_tint(tint))
-	draw_set_transform(Vector2.ZERO)
-	# Keep the seam covered with the same garment texture toward the chest.
-	var bridge:Vector2=start.lerp(inward,.55)
-	draw_set_transform(bridge,(end-start).angle()-PI/2.0,Vector2.ONE)
-	draw_texture_rect(textures[part],Rect2(-width*.43,-10.0,width*.86,28.0),false,depth_tint(tint))
+	# Fill the actual shoulder joint with a continuous silhouette, independent of sleeve alpha.
+	var joint:Vector2=to_facing(pts[0])
+	var upper:Vector2=to_facing(pts[1])
+	var root:Vector2=to_facing(torso_point(Vector2(0,-108)))
+	var radius:float=17.5*rig_profile().z
+	var shade:Color=depth_tint(tint)
+	var direction:Vector2=(upper-joint).normalized()
+	draw_line(root.lerp(joint,.35),joint,radius*1.85,shade,true)
+	draw_circle(joint,radius,shade,true,-1,true)
+	draw_line(joint,joint+direction*19.0,radius*1.85,shade,true)
+	draw_set_transform(joint,(upper-joint).angle()-PI/2.0,Vector2.ONE)
+	draw_texture_rect(textures[part],Rect2(-radius,-radius,radius*2.0,45.0),false,shade)
 	draw_set_transform(Vector2.ZERO)
 
 func bone(tex: Texture2D, start: Vector2, end: Vector2, width: float, length_value: float, tint := Color.WHITE) -> void:
@@ -436,7 +436,7 @@ func _draw() -> void:
 		draw_line(Vector2(15,17),Vector2(26,17+sin(clock*7)*1.6),Color("704a38"),2,true)
 	draw_set_transform(Vector2.ZERO)
 	begin_torso_draw()
-	draw_texture_rect(textures.jacket if dressed else textures.torso,Rect2(-46,-125,92,141),false,accent.lightened(.13) if dressed else skin_tint)
+	draw_texture_rect(textures.jacket if dressed else textures.torso,Rect2(-36,-125,72,141),false,accent.lightened(.13) if dressed else skin_tint)
 	if not dressed:
 		draw_texture_rect(textures.shorts,Rect2(-45,-12,90,67),false,Color(0.5,0.5,0.53))
 	draw_film_torso()
@@ -742,10 +742,10 @@ func draw_style_costume() -> void:
 	draw_set_transform(Vector2.ZERO)
 	begin_torso_draw()
 	if kind in ["shorts","thai","boxing","capoeira","vest","gi","sambo","dobok","kungfugi","hakama"]:
-		draw_texture_rect(textures.torso,Rect2(-42,-121,84,135),false,skin_tint)
+		draw_texture_rect(textures.torso,Rect2(-34,-121,68,135),false,skin_tint)
 	if kind not in ["shorts","thai","boxing","capoeira"]:
 		
-		draw_texture_rect(textures.gi if kind in ["gi","sambo","dobok","kungfugi","hakama"] else textures.jacket,Rect2(-46,-126,94,145),false,top.lightened(.12))
+		draw_texture_rect(textures.gi if kind in ["gi","sambo","dobok","kungfugi","hakama"] else textures.jacket,Rect2(-36,-126,74,145),false,top.lightened(.12))
 		
 		if kind in ["gi","sambo","dobok","kungfugi","hakama"]:
 			draw_colored_polygon(PackedVector2Array([Vector2(-17,-123),Vector2(12,-121),Vector2(3,-76)]),Color("cb9472")*skin_tint)
