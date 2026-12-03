@@ -3,7 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'Dvor-Legends-source-1.2.3-patched.zip'
+      - '.github/workflows/android.yml'
+      - 'Dvor-Legends-2.5D-roster-preview-source.zip'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,13 +28,15 @@ jobs:
           printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.4.tres
       - name: Extract updated project and export
         run: |
-          unzip -q Dvor-Legends-source-1.2.3-patched.zip -d project
+          unzip -q Dvor-Legends-2.5D-roster-preview-source.zip -d project
           mkdir -p "$PWD/out" ~/.android
           keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
           printf 'export/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$HOME" >> ~/.config/godot/editor_settings-4.4.tres
-          ./godot --headless --path project/dvor --editor --import
-          ./godot --headless --path project/dvor --export-debug Android "$PWD/out/Dvor-Legends-1.3.apk"
+          PROJECT_DIR="$(dirname "$(find project -name project.godot -print -quit)")"
+          test -f "$PROJECT_DIR/project.godot"
+          ./godot --headless --path "$PROJECT_DIR" --editor --import
+          ./godot --headless --path "$PROJECT_DIR" --export-debug Android "$PWD/out/Dvor-Legends-2.5D-preview.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: Dvor-Legends-1.3-APK
-          path: out/Dvor-Legends-1.3.apk
+          name: Dvor-Legends-2.5D-preview-APK
+          path: out/Dvor-Legends-2.5D-preview.apk
