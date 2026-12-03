@@ -164,8 +164,34 @@ jobs:
           p=root/'tests/cinema16.gd'
           s=p.read_text().replace('face%d.svg','face%d.png')
           p.write_text(s)
-          MERGE
-          sed -i 's/^version\/code=.*/version\/code=57/;s/^version\/name=.*/version\/name="1.5.6"/' "$PROJECT_DIR/export_presets.cfg"
+          # Draw the kicking leg in front of the garment, in both costume paths.
+          p=root/'scripts/actor.gd'
+          s=p.read_text()
+          for start,end,helper,params,call in [
+              ('\tfor i in range(2):\n\t\trender_far = i == 0\n\t\tvar pts := leg_points(i)','\tdraw_arm(0)','draw_classic_leg','i:int,dressed:bool','draw_classic_leg(i,dressed)'),
+              ('\tfor i in 2:\n\t\trender_far = i == 0\n\t\tvar pts:=leg_points(i)','\tdraw_style_arm(0,look)','draw_costume_leg','i:int,look:Dictionary','draw_costume_leg(i,look)')]:
+              a=s.index(start,s.index('func draw_fighter()') if helper=='draw_classic_leg' else s.index('func draw_style_costume()'))
+              b=s.index(end,a)
+              body=s[a:b].splitlines()[1:]
+              body='\n'.join(line[1:] if line.startswith('\t') else line for line in body)
+              setup=''
+              if helper=='draw_costume_leg':
+                  setup='\tvar kind:String=look.kind\n\tvar pants:=Color(look.pants)\n\tvar trim:=Color(look.trim)\n\tvar shorts:bool=kind in ["shorts","thai","boxing","sambo"]\n\tvar boots:bool=kind in ["boxing","savate","vest","track","police","swat","work","overalls","coat","drunk","telnyashka"]\n'
+              s=s[:a]+'\tfor i in range(2):\n\t\tif kick_clock<=0.0 or i!=kick_side:'+call+'\n'+s[b:]
+              anchor='\tdraw_arm(1)\n' if helper=='draw_classic_leg' else '\tdraw_style_arm(1,look)\n'
+              s=s.replace(anchor,'\tif kick_clock>0.0:\n\t\tvar i:int=kick_side\n\t\t'+call+'\n'+anchor,1)
+              s+='\nfunc '+helper+'('+params+') -> void:\n'+setup+body+'\n'
+          p.write_text(s)
+          p=root/'scripts/main.gd'
+          s=p.read_text().replace('actor.scale=Vector2.ONE*1.25','actor.scale=Vector2.ONE*1.40',1).replace('actor.anchor_y=385','actor.anchor_y=362',1).replace('actor.position=pos\n\tactor.anchor_y=362','actor.position=Vector2(pos.x,362)\n\tactor.anchor_y=362',1)
+          p.write_text(s)
+          p=root/'scripts/ui.gd'
+          s=p.read_text().replace('\t\t\tdraw_rect(Rect2(0,0,1280,75),Color("#080e17"))\n','').replace('\t\t\tdraw_rect(Rect2(0,615,1280,105),Color("#080e17"))\n','')
+          p.write_text(s)
+          # Include dynamically loaded assets in Android export.
+          p=root/'export_presets.cfg'
+          s=p.read_text()
+          s=re.sub(r'^export_filter=.*          sed -i 's/^version\/code=.*/version\/code=58/;s/^version\/name=.*/version\/name="1.5.7"/' "$PROJECT_DIR/export_presets.cfg"
           python3 - "$PROJECT_DIR/scripts/main.gd" <<'FIX'
           import pathlib, sys, re
           p = pathlib.Path(sys.argv[1])
@@ -186,7 +212,7 @@ jobs:
           print("::add-mask::" + s["password"], flush=True)
           env = dict(os.environ, GODOT_ANDROID_KEYSTORE_RELEASE_PATH=str(p), GODOT_ANDROID_KEYSTORE_RELEASE_USER=s["alias"], GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=s["password"])
           project = next(pathlib.Path("project").rglob("project.godot")).parent
-          output = str(pathlib.Path("out/Dvor-Legends-1.5.6.apk").resolve())
+          output = str(pathlib.Path("out/Dvor-Legends-1.5.7.apk").resolve())
           try:
               for args in (["--editor", "--import"], ["--quit-after", "120"], ["--script", "res://tests/arena15.gd"], ["--script", "res://tests/cinema16.gd"]):
                   run = subprocess.run(["./godot", "--headless", "--path", str(project), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
@@ -198,14 +224,14 @@ jobs:
               p.unlink(missing_ok=True)
           PY
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.5.6.apk
-          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.5.6.apk
-          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.5.6.apk > "$RUNNER_TEMP/dvor-badging.txt"
+          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.5.7.apk
+          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.5.7.apk
+          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.5.7.apk > "$RUNNER_TEMP/dvor-badging.txt"
           if grep -q application-debuggable "$RUNNER_TEMP/dvor-badging.txt"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Dvor-Legends-1.5.6-APK
-          path: out/Dvor-Legends-1.5.6.apk
+          name: Dvor-Legends-1.5.7-APK
+          path: out/Dvor-Legends-1.5.7.apk
 
       - name: Render and verify the actual battle scene
         run: |
@@ -219,5 +245,75 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="hybrid-1.5.6-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" out/Dvor-Legends-1.5.6.apk out/battle.png --target "$GITHUB_SHA" --title "Dvor Legends 1.5.6" --notes "Исправлен формат портретов десяти новых бойцов."
+          tag="hybrid-1.5.7-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" out/Dvor-Legends-1.5.7.apk out/battle.png --target "$GITHUB_SHA" --title "Dvor Legends 1.5.7" --notes "Увеличены бойцы, исправлены слои ног, убраны полосы добивания и добавлены явные ссылки на портреты."
+, 'export_filter="all_resources"',s,flags=re.M)
+          p.write_text(s)
+          # Explicit references prevent the exporter omitting dynamically loaded portraits.
+          p=root/'scripts/portrait_bank.gd'
+          p.write_text('extends RefCounted\nconst FACES={\n'+',\n'.join(f'{i}:preload("res://assets/fighters/face{i}.png")' for i in range(26,42) if (root/'assets/fighters'/f'face{i}.png').exists())+'\n}\n')
+          for filename in ['actor.gd','ui.gd']:
+              p=root/'scripts'/filename
+              s=p.read_text()
+              if filename=='actor.gd':
+                  s=s.replace('textures["head"]=load("res://assets/fighters/face%d.png" % hero_id)','textures["head"]=preload("res://scripts/portrait_bank.gd").FACES.get(hero_id) if preload("res://scripts/portrait_bank.gd").FACES.has(hero_id) else load("res://assets/fighters/face%d.png" % hero_id)',1)
+              else:
+                  s=s.replace('load("res://assets/fighters/face%d.png" % id))','(preload("res://scripts/portrait_bank.gd").FACES.get(id) if preload("res://scripts/portrait_bank.gd").FACES.has(id) else load("res://assets/fighters/face%d.png" % id)))',1)
+              p.write_text(s)
+          MERGE
+          sed -i 's/^version\/code=.*/version\/code=57/;s/^version\/name=.*/version\/name="1.5.7"/' "$PROJECT_DIR/export_presets.cfg"
+          python3 - "$PROJECT_DIR/scripts/main.gd" <<'FIX'
+          import pathlib, sys, re
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text()
+          for name in ("ground", "extent"):
+              s, n = re.subn(r"(\bvar\s+" + name + r")\s*:=", r"\1 =", s)
+              print(f"Fixed {name}: {n}")
+          p.write_text(s)
+          FIX
+          rm -f "$PROJECT_DIR/release.keystore"
+          sed -i '/^keystore\/release/d' "$PROJECT_DIR/export_presets.cfg"
+          python3 - <<'PY'
+          import os, json, base64, pathlib, subprocess
+          s = json.loads(os.environ.pop("DVOR_SIGNING"))
+          p = pathlib.Path(os.environ["RUNNER_TEMP"]) / "dvor-release.p12"
+          p.write_bytes(base64.b64decode(s["keystore_b64"], validate=True))
+          p.chmod(0o600)
+          print("::add-mask::" + s["password"], flush=True)
+          env = dict(os.environ, GODOT_ANDROID_KEYSTORE_RELEASE_PATH=str(p), GODOT_ANDROID_KEYSTORE_RELEASE_USER=s["alias"], GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=s["password"])
+          project = next(pathlib.Path("project").rglob("project.godot")).parent
+          output = str(pathlib.Path("out/Dvor-Legends-1.5.7.apk").resolve())
+          try:
+              for args in (["--editor", "--import"], ["--quit-after", "120"], ["--script", "res://tests/arena15.gd"], ["--script", "res://tests/cinema16.gd"]):
+                  run = subprocess.run(["./godot", "--headless", "--path", str(project), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+                  print(run.stdout, flush=True)
+                  if run.returncode or "SCRIPT ERROR" in run.stdout or "Parse Error" in run.stdout or "Failed to load script" in run.stdout:
+                      raise SystemExit("Godot validation failed")
+              subprocess.run(["./godot", "--headless", "--path", str(project), "--export-release", "Android", output], check=True, env=env)
+          finally:
+              p.unlink(missing_ok=True)
+          PY
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.5.7.apk
+          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.5.7.apk
+          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.5.7.apk > "$RUNNER_TEMP/dvor-badging.txt"
+          if grep -q application-debuggable "$RUNNER_TEMP/dvor-badging.txt"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dvor-Legends-1.5.7-APK
+          path: out/Dvor-Legends-1.5.7.apk
+
+      - name: Render and verify the actual battle scene
+        run: |
+          PROJECT_DIR="$(dirname "$(find project -name project.godot -print -quit)")"
+          export DVOR_CAPTURE="$PWD/out/battle.png"
+          xvfb-run -a ./godot --path "$PROJECT_DIR" --rendering-method gl_compatibility --resolution 1280x720 --script res://tests/arena15.gd -- --capture 2>&1 | tee "$RUNNER_TEMP/battle.log"
+          ! grep -E 'SCRIPT ERROR|Parse Error' "$RUNNER_TEMP/battle.log"
+          test -s out/battle.png
+      - name: Publish tested APK
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="hybrid-1.5.7-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" out/Dvor-Legends-1.5.7.apk out/battle.png --target "$GITHUB_SHA" --title "Dvor Legends 1.5.7" --notes "Исправлен формат портретов десяти новых бойцов."
