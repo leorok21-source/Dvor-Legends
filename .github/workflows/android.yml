@@ -16,8 +16,11 @@ jobs:
           java-version: '17'
       - name: Install Godot and templates
         run: |
-          sdkmanager --licenses < <(yes)
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --licenses < <(yes)
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
           mv Godot_v4.4.1-stable_linux.x86_64 godot
