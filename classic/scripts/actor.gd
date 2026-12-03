@@ -372,9 +372,9 @@ func shoulder_cap(pts:Array[Vector2],tint:Color,part:String="sleeve") -> void:
 	var radius:float=17.5*rig_profile().z
 	var shade:Color=depth_tint(tint)
 	var direction:Vector2=(upper-joint).normalized()
-	draw_line(root.lerp(joint,.35),joint,radius*1.85,shade,true)
+	draw_line(root.lerp(joint,.35),joint,shade,radius*1.85,true)
 	draw_circle(joint,radius,shade,true,-1,true)
-	draw_line(joint,joint+direction*19.0,radius*1.85,shade,true)
+	draw_line(joint,joint+direction*19.0,shade,radius*1.85,true)
 	draw_set_transform(joint,(upper-joint).angle()-PI/2.0,Vector2.ONE)
 	draw_texture_rect(textures[part],Rect2(-radius,-radius,radius*2.0,45.0),false,shade)
 	draw_set_transform(Vector2.ZERO)
