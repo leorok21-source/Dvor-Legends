@@ -12,6 +12,7 @@ var encore=false
 var fight_args=[]
 var approved=false
 var settings_return="yard"
+var cinematic
 var fin_time=0.0
 var fin_duration=0.0
 var fin_moves=[]
@@ -36,7 +37,7 @@ func select_mode(manual:bool) -> void:
 	approved=false
 
 func manual_hit(kind:String) -> void:
-	if not controls.manual or mode!="battle" or a.down or a.stunned>0 or b.down:return
+	if boss_intro>0 or not controls.manual or mode!="battle" or a.down or a.stunned>0 or b.down:return
 	if not a.current_move.is_empty():
 		if a.move_elapsed>a.move_duration*.55:controls.buffered=kind
 		return
@@ -109,6 +110,12 @@ func start_finisher() -> void:
 	winner.walk=0
 	winner.current_move={}
 	winner.stunned=0
+	if controls.option("brutal",false) and winner.hero_id in preload("res://scripts/cinematic_finish.gd").CUSTOM:
+		cinematic=preload("res://scripts/cinematic_finish.gd").new()
+		cinematic.game=self
+		add_child(cinematic)
+		cinematic.begin(winner,target)
+		return
 	fin_moves=Finishers.moves(winner.hero_id)
 	if encore:
 		var extra=Specials.variant_sequence(winner.hero_id,2)
@@ -131,6 +138,11 @@ func tick_finisher(dt:float) -> void:
 	get_viewport().canvas_transform=Transform2D(0,Vector2.ONE*zoom_factor,0,margin+Vector2(640,350)*(1-zoom_factor))
 	var winner=a if fin_won else b
 	var target=b if fin_won else a
+	if is_instance_valid(cinematic):
+		if cinematic.tick(dt):
+			fin_duration+=dt
+			if fin_duration>1.8:end_finisher()
+		return
 	if is_instance_valid(soul):
 		var t=smoothstep(.15,2.5,fin_time)
 		soul.position=target.position.lerp(winner.position,t)-Vector2(0,58*sin(t*PI))
@@ -143,11 +155,14 @@ func tick_finisher(dt:float) -> void:
 	elif not fin_moves.is_empty() or not winner.current_move.is_empty():
 		if winner.current_move.is_empty():
 			winner.start_move(fin_moves.pop_front())
-			play_sound("hit")
-			target.hit_flash=.15
+			winner.move_hit=false
 		var kind=winner.current_move.get("kind","")
 		winner.step(dt*(.55 if fin_moves.is_empty() else .88))
 		var phase=clampf(winner.move_elapsed/maxf(.01,winner.move_duration),0,1)
+		if phase>=.4 and not winner.move_hit:
+			winner.move_hit=true
+			play_sound("hit")
+			target.hit_flash=.15
 		var beat=sin(phase*PI)
 		target.rotation=winner.facing*.13*beat
 		target.position.y=target.anchor_y
@@ -167,9 +182,7 @@ func tick_finisher(dt:float) -> void:
 		target.fall_start_y=target.anchor_y
 		var line=Finishers.LINES[winner.hero_id]
 		dialogue={"text":line,"name":winner.fighter_name,"life":3.0,"pos":winner.head_global(),"left":fin_won}
-		if not test_mode and data.sound and data.voices_enabled and data.effects_volume>0 and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-			var voices=DisplayServer.tts_get_voices_for_language("ru")
-			if not voices.is_empty():DisplayServer.tts_speak(line,voices[0],int(100*data.effects_volume),1.0,1.0,0,true)
+		fighter_voice(winner,"finish",true)
 	target.step(dt)
 	winner.victory_pose=true
 	winner.step(dt)
@@ -177,6 +190,8 @@ func tick_finisher(dt:float) -> void:
 	if fin_duration>2.1:end_finisher()
 
 func end_finisher() -> void:
+	if is_instance_valid(cinematic):cinematic.queue_free()
+	cinematic=null
 	get_viewport().canvas_transform=Transform2D(0,margin)
 	if is_instance_valid(a):a.modulate.a=1
 	if is_instance_valid(b):b.modulate.a=1
@@ -224,6 +239,87 @@ var record_clock:=0.0
 var replay_ghosts:Array=[]
 var replay_end:Array=[]
 var casino_bet:=20
+func shop_pie(action:int)->void:
+	if action>0:toast(data.buy_pies(action))
+	else:toast(data.eat_pies(data.team if action==-1 else [active_selected]))
+
+const DistrictLines=preload("res://scripts/district_lines.gd")
+var radio:=AudioStreamPlayer.new()
+var call_wait:=24.0
+var pa_wait:=43.0
+var ringing:=-1
+var talking:=-1
+var ring_repeat:=0.0
+var boss_intro:=0
+var intro_wait:=0.0
+var contract_screen:=false
+var try_item:=-1
+var tossed_phone:Dictionary={}
+
+func district_audio(key:String,player:AudioStreamPlayer,gain:float)->float:
+	var line:String=DistrictLines.TEXT.get(key,"")
+	var path:="res://assets/district/voices/"+key+".ogg"
+	if data.sound and gain>0 and ResourceLoader.exists(path) and not test_mode:
+		player.stream=load(path)
+		player.volume_db=linear_to_db(maxf(.001,gain))
+		player.play()
+		return player.stream.get_length()
+	return maxf(1.2,line.length()*.06)
+
+func district_tick(dt:float)->void:
+	if mode!="yard":
+		radio.stop()
+		if talking>=0:
+			ringing=talking
+			talking=-1
+		return
+	if talking>=0:
+		call_wait-=dt
+		if call_wait<=0:
+			data.finish_call(talking)
+			talking=-1
+			call_wait=rng.randf_range(55,100)
+		return
+	if ringing>=0:
+		ring_repeat-=dt
+		if ring_repeat<=0:
+			play_sound("phone")
+			ring_repeat=3
+		return
+	if not data.offer_valid("job") and not data.offer_valid("tower"):
+		call_wait-=dt
+		if call_wait<=0 and not radio.playing:
+			ringing=rng.randi_range(0,5)
+			ring_repeat=0
+			return
+	pa_wait-=dt
+	if pa_wait<=0 and not radio.playing and not voice_player.playing and data.speaker_volume>0:
+		district_audio("pa"+str(rng.randi_range(0,29)),radio,data.speaker_volume*data.effects_volume)
+		pa_wait=rng.randf_range(42,95)
+
+func handset()->void:
+	if ringing>=0:
+		talking=ringing
+		ringing=-1
+		var key:="call"+str(talking)
+		call_wait=district_audio(key,radio,data.effects_volume if data.voices_enabled else 0)
+		toast(DistrictLines.TEXT[key])
+		return
+	if data.offer_valid("tower"):open_screen("invite")
+	elif data.offer_valid("job"):
+		contract_screen=true
+		expedition_route=int(data.offer.route)
+		open_screen("expeditions")
+
+func speaker_level()->void:
+	data.speaker_volume=fmod(round(data.speaker_volume*4)+1,5)/4
+	if data.speaker_volume==0:radio.stop()
+	data.save_game()
+
+var roulette_spot:=0
+func roulette_pick(spot:int)->void:
+	if not casino.active():roulette_spot=spot
+
 var spin_elapsed:=3.0
 const StationScene=preload("res://scripts/station.gd")
 var station_scene:Node2D
@@ -325,6 +421,7 @@ func fit_screen() -> void:
 	queue_redraw()
 
 func _ready() -> void:
+	add_child(radio)
 	rng.randomize()
 	fx_rng.randomize()
 	data = Data.new()
@@ -333,6 +430,7 @@ func _ready() -> void:
 	controls.load_preferences()
 	active_selected = data.team[0]
 	for name_ in ["hit","block","bell","step","punch0","punch1","punch2","body","kick","whoosh","step0","step1","cloth","ui","coins","swap","win","loss","levelup","seeds","crowd","raid_siren"]: sounds[name_]=load("res://assets/audio/%s.wav" % name_)
+	for fx in ["phone","wheel","shot","stone"]:sounds[fx]=load("res://assets/district/"+fx+".wav")
 	for id in Data.HEROES.size():sounds["fin%d"%id]=sounds[["kick","body","whoosh","hit"][id%4]]
 	for i in 6:
 		var audio := AudioStreamPlayer.new()
@@ -447,6 +545,8 @@ func actor_for(id: int, enemy: bool=false) -> YardActor:
 	return actor
 
 func clear_scene_actors() -> void:
+	if is_instance_valid(cinematic):cinematic.queue_free()
+	cinematic=null
 	if is_instance_valid(arena):
 		arena.shots.clear()
 		arena.sparks.clear()
@@ -491,7 +591,9 @@ func show_yard() -> void:
 func open_screen(screen: String) -> void:
 	if mode in ["battle","highlight"]: return
 	clear_runners()
+	try_item=-1
 	mode=screen
+	if screen!="expeditions":contract_screen=false
 	if is_instance_valid(preview_actor): preview_actor.queue_free()
 	preview_actor=null
 	if screen in ["shop","wardrobe","training","inventory"]:
@@ -522,6 +624,16 @@ func buy(kind: String) -> void:
 		preview_actor.real_hp_max=data.max_hp(active_selected)
 
 func buy_clothes(kind: String,value: int) -> void:
+	if kind=="accessory" and value not in data.fighters[active_selected].owned_accessories and try_item!=value:
+		try_item=value
+		if is_instance_valid(preview_actor):
+			var slot:=Data.Looks.slot(value)
+			preview_actor.accessories=data.fighters[active_selected].equipped_accessories.filter(func(v):return Data.Looks.slot(int(v))!=slot)
+			preview_actor.accessories.append(value)
+			preview_actor.accessory=value
+			preview_actor.queue_redraw()
+		return
+	try_item=-1
 	var before:=data.coins
 	toast(data.buy_cosmetic(kind,value,active_selected))
 	play_sound("coins" if data.coins<before else "cloth")
@@ -613,6 +725,12 @@ func begin_battle(is_replay: bool=false,tower:bool=false,city_id:int=-1,solo:boo
 				right_team[index].hp*=1.4
 				right_team[index].max=right_team[index].hp
 				right_team[index].atk*=1.18
+	if tower:
+		var remaining:int=int(Data.TOWERS[int(data.tower_run.id)].floors)-int(data.tower_run.floor)
+		if remaining in [0,1]:
+			var boss:=45 if remaining==1 else 46
+			var boss_hp:float=(290+stage*15)*(1.2 if boss==46 else 1.0)
+			right_team.assign([{"id":boss,"name":Data.hero_name(boss),"hp":boss_hp,"max":boss_hp,"atk":16+stage*.85,"st":130,"speed":Data.HEROES[boss].speed,"defense":.27,"sp":60.0}])
 	left_slot=first_living(left_team)
 	right_slot=0
 	battle_time=0
@@ -634,8 +752,15 @@ func begin_battle(is_replay: bool=false,tower:bool=false,city_id:int=-1,solo:boo
 	mode="battle"
 	a=spawn_active(left_team[left_slot],false,Vector2(467,385))
 	b=spawn_active(right_team[0],true,Vector2(813,385))
-	play_sound("bell")
-	say("enter0" if randf()<.5 else "enter1",a,true)
+	boss_intro=0
+	if tower and b.hero_id in [45,46]:
+		boss_intro=1 if b.hero_id==45 else 2
+		if boss_intro==2:b.position.x=1360
+		var key:="boss"+str(rng.randi_range(0,3) if boss_intro==1 else 4)
+		intro_wait=district_audio(key,voice_player,data.effects_volume if data.voices_enabled else 0)
+		dialogue={"text":DistrictLines.TEXT[key],"name":b.fighter_name,"life":intro_wait,"left":false,"pos":Vector2(820,260)}
+	else:play_sound("bell")
+	if boss_intro==0:say("enter0" if randf()<.5 else "enter1",a,true)
 	data.pause_jobs([int(left_team[0].id)] if battle_kind=="tournament" else crew)
 	commit_health()
 	return true
@@ -643,9 +768,10 @@ func begin_battle(is_replay: bool=false,tower:bool=false,city_id:int=-1,solo:boo
 func spawn_active(state: Dictionary,enemy: bool,pos: Vector2) -> YardActor:
 	var actor:=actor_for(int(state.id),enemy)
 	actor.arena_sprite=true
-	actor.scale=Vector2.ONE*1.25
-	actor.position=pos
-	actor.anchor_y=385
+	actor.scale=Vector2.ONE*1.40*(1.3 if actor.hero_id==45 else 1.0)
+	actor.position=Vector2(pos.x,362)
+	actor.anchor_y=362-(52 if actor.hero_id==45 else 0)
+	actor.position.y=actor.anchor_y
 	actor.health=float(state.hp)
 	actor.real_hp_max=float(state.max)
 	actor.stamina=float(state.st)
@@ -661,7 +787,7 @@ func first_living(team: Array) -> int:
 	return -1
 
 func tag(slot: int,enemy: bool=false,forced: bool=false) -> bool:
-	if mode!="battle": return false
+	if mode!="battle" or boss_intro>0: return false
 	var team: Array=right_team if enemy else left_team
 	var current:=right_slot if enemy else left_slot
 	if slot<0 or slot>=team.size() or slot==current or team[slot].hp<=0: return false
@@ -717,8 +843,14 @@ func commit_health() -> void:
 		for state in left_team: data.fighters[int(state.id)].hp=clampf(float(state.hp),0,data.max_hp(int(state.id)))
 	data.save_game()
 
+func consume_battle_pies()->void:
+	for state in left_team:
+		var fighter:Dictionary=data.fighters[int(state.id)]
+		fighter.pie_fights=maxi(0,int(fighter.pie_fights)-1)
+
 func finish_battle(won: bool) -> void:
 	if mode!="battle": return
+	consume_battle_pies()
 	commit_health()
 	data.resume_jobs()
 	result=data.tower_reward(won) if battle_kind=="tower" else data.reward(won,replay)
@@ -769,6 +901,7 @@ func trigger_action(actor: YardActor,enemy: bool) -> void:
 		if controls.manual and actor==a and Specials.VARIANTS.has(id):
 			var variant=1 if controls.axis.y>.45 else (2 if absf(controls.axis.x)>.35 else 0)
 			chosen={"name":Specials.VARIANTS[id][variant].name,"moves":Specials.variant_sequence(id,variant)}
+		fighter_voice(actor,"special",true)
 		actor.special_queue=chosen.moves
 		actor.special_name=chosen.name
 		specials_used[id]=int(specials_used.get(id,0))+1
@@ -799,6 +932,7 @@ func trigger_action(actor: YardActor,enemy: bool) -> void:
 	var speed:float=float(state.get("speed",Data.HEROES[id].speed))
 	move.duration=float(move.duration)/speed
 	actor.start_move(move)
+	if not actor.special_action and rng.randf()<.18:fighter_voice(actor,"effort")
 	play_sound("whoosh" if move.kind in ["low","middle","high","spin","front","knee"] else "cloth")
 	move_history[move.name]=int(move_history.get(move.name,0))+1
 
@@ -808,6 +942,8 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 	if phase<.38 or phase>.77: return
 	var move: Dictionary=attacker.current_move
 	var kind: String=move.kind
+	var power:float=float(move.power)
+	if attacker==a and attacker.special_action and int(data.fighters[attacker.hero_id].pie_fights)>0:power*=1.25
 	if kind in ["guard","slip","parry"]: return
 	var feet: bool=kind in ["low","middle","high","spin","front","sweep","knee","au","meialua","rasteira","tornado","flyingknee"]
 	var origin:=attacker.foot_global(1) if feet else attacker.hand_global(int(move.hand))
@@ -833,9 +969,13 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 		attacker.move_hit=true
 		for n in 9:particles.append({"pos":attacker.body_global(),"v":Vector2(fx_rng.randf_range(-95,95),-65),"life":.4})
 		return
-	if kind in ["star","energy","soulfire","breath"]:
+	if kind=="immunity":
+		attacker.immunity=1.8
 		attacker.move_hit=true
-		arena.launch(attacker,kind,float(state.atk)*float(move.power))
+		return
+	if kind in ["star","energy","soulfire","breath","pistol","service","knife"]:
+		attacker.move_hit=true
+		arena.launch(attacker,kind,float(state.atk)*power)
 		return
 	var grab:bool=kind in ["throw","wristthrow","clinch"]
 	var low:bool=kind in ["low","sweep","rasteira","groin","lowchain"]
@@ -866,7 +1006,7 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 		events.append({"text":"УКЛОН","pos":defender.head_global()-Vector2(0,50),"life":.75,"color":Color("a6d7d5")})
 		return
 	var fatigue:=lerpf(.55,1,clampf(attacker.stamina/25,0,1))
-	var damage:=float(state.atk)*float(move.power)*fatigue*rng.randf_range(.88,1.1)
+	var damage:=float(state.atk)*power*fatigue*rng.randf_range(.88,1.1)
 	var defense_value:float=float((right_team[right_slot] if defender==b else left_team[left_slot]).get("defense",0.0))
 	damage*=1.0-defense_value
 	if not defender.current_move.is_empty() and not defender.move_hit and defender.move_elapsed>defender.move_duration*.77:
@@ -882,7 +1022,7 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 		damage*=.18
 		defender.stamina=maxf(0,defender.stamina-6)
 	arena.impact(target,attacker.facing,false)
-	defender.receive_hit(damage,attacker.facing*damage*2.3,kind not in ["body","low","middle","throw","sweep"])
+	defender.receive_hit(damage,attacker.facing*damage*(4 if attacker.hero_id==45 else 2.3),kind not in ["body","low","middle","throw","sweep"])
 	if grab and not defender.down:
 		defender.stunned=1.0 if kind=="throw" else .6
 		defender.stun_length=defender.stunned
@@ -915,8 +1055,6 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 	defender_state.sp=minf(100,float(defender_state.get("sp",0))+8.0)
 	var label: String="БЛОК" if guard else ("БРОСОК" if kind=="throw" else "−%d" % int(ceil(damage)))
 	events.append({"text":label,"pos":target-Vector2(0,50),"life":.75,"color":Color("b9d9df") if guard else Color("f2cf8d")})
-	for i in (2 if data.battery_saver else 6):
-		particles.append({"pos":origin,"v":Vector2(fx_rng.randf_range(-90,90),fx_rng.randf_range(-130,-20)),"life":.27})
 	if attacker==a and not guard:
 		combo_hits+=1
 		combo_window=6.0
@@ -931,6 +1069,24 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 
 func combat_step(dt: float) -> void:
 	if mode!="battle": return
+	if boss_intro>0:
+		intro_wait-=dt
+		b.position.x=move_toward(b.position.x,813,dt*340)
+		b.aim[1]=Vector2(23,-71) if boss_intro!=3 else Vector2(88,-15)
+		b.set_meta("intro",boss_intro)
+		b.step(dt)
+		if intro_wait<=0:
+			if boss_intro==2:
+				tossed_phone={"p":b.head_global(),"v":Vector2(175,-96),"t":0.0}
+				boss_intro=3
+				intro_wait=district_audio("boss5",voice_player,data.effects_volume if data.voices_enabled else 0)
+				dialogue={"text":DistrictLines.TEXT.boss5,"name":b.fighter_name,"life":intro_wait,"left":false,"pos":b.head_global()}
+			else:
+				boss_intro=0
+				b.remove_meta("intro")
+				b.aim=[null,null]
+				play_sound("bell")
+		return
 	if arena.freeze>0:
 		arena.freeze-=dt
 		return
@@ -1010,6 +1166,7 @@ func combat_step(dt: float) -> void:
 	right_team[right_slot].st=b.stamina
 	for i in left_team.size():
 		if i!=left_slot: left_team[i].st=minf(float(left_team[i].get("max_st",100.0)),float(left_team[i].st)+dt*13)
+	for i in right_team.size():
 		if i!=right_slot: right_team[i].st=minf(100,float(right_team[i].st)+dt*13)
 	if a.down:
 		if dead_a==0: say("ko0",a)
@@ -1068,10 +1225,11 @@ func _physics_process(dt: float) -> void:
 			var crew:Array=data.tower_run.get("team",data.team) if battle_kind=="tower" else data.team
 			data.pause_jobs([int(left_team[0].id)] if battle_kind=="tournament" else crew)
 		else: data.resume_jobs()
-	if mode=="slots" and data.casino_state.get("phase","")=="spin":
+	if mode in ["roulette","slots"] and data.casino_state.get("phase","")=="spin":
 		spin_elapsed+=dt
 		if spin_elapsed>=2.4:
-			casino.finish_spin()
+			if mode=="roulette":casino.finish_roulette()
+			else:casino.finish_spin()
 			play_sound("coins" if int(data.casino_state.payout)>0 else "ui")
 	if mode=="highlight":tick_highlight(dt)
 	if mode=="garage" and update_idle:tick_garage(visual_dt)
@@ -1096,7 +1254,7 @@ func _physics_process(dt: float) -> void:
 			if not music_player.playing and not test_mode and data.music_volume>0: music_player.play()
 		elif music_player.playing: music_player.stop()
 	if is_instance_valid(ambient_player):
-		if data.sound and data.effects_volume>0 and mode not in ["battle","raid","station","pause","result","highlight","audio","casino","slots","blackjack","poker","vault"] and not test_mode:
+		if data.sound and data.effects_volume>0 and mode not in ["battle","raid","station","pause","result","highlight","audio","casino","slots","blackjack","poker","roulette","vault"] and not test_mode:
 			if not ambient_player.playing: ambient_player.play()
 		elif ambient_player.playing: ambient_player.stop()
 	if mode in ["yard","roster","shop","wardrobe","upgrades","training","inventory"]:
@@ -1141,6 +1299,12 @@ func _physics_process(dt: float) -> void:
 		if demo_elapsed>21: shutdown()
 
 func _process(dt: float) -> void:
+	if not tossed_phone.is_empty():
+		tossed_phone.t+=dt
+		tossed_phone.p+=tossed_phone.v*dt
+		tossed_phone.v.y+=620*dt
+		if tossed_phone.t>1.3:tossed_phone.clear()
+	district_tick(dt)
 	notice_time=maxf(0,notice_time-dt)
 	if not dialogue.is_empty():
 		dialogue.life-=dt
@@ -1243,7 +1407,7 @@ func open_audio() -> void:
 	mode="audio"
 
 func close_audio() -> void:
-	if last_mode in ["shop","wardrobe","training","inventory","expeditions","towers","hub","upgrades","roster","journal_archive","casino","slots","blackjack","poker","vault"]: open_screen(last_mode)
+	if last_mode in ["shop","wardrobe","training","inventory","expeditions","towers","hub","upgrades","roster","journal_archive","casino","slots","blackjack","poker","roulette","vault"]: open_screen(last_mode)
 	elif last_mode=="pause": mode="pause"
 	else: show_yard()
 
@@ -1264,7 +1428,20 @@ func apply_audio_settings() -> void:
 	if is_instance_valid(ambient_player): ambient_player.volume_db=-10+linear_to_db(maxf(.001,data.effects_volume))
 	if is_instance_valid(voice_player): voice_player.volume_db=-1+linear_to_db(maxf(.001,data.effects_volume))
 
+func fighter_voice(actor:YardActor,event:String,force:=false)->void:
+	if not is_instance_valid(actor) or (not force and voice_cooldown>0):return
+	var key:="f%d_%s"%[actor.hero_id,event]
+	if not DistrictLines.TEXT.has(key):return
+	var duration:=district_audio(key,voice_player,data.effects_volume if data.voices_enabled else 0)
+	dialogue={"text":DistrictLines.TEXT[key],"name":actor.fighter_name,"life":duration,"pos":actor.head_global(),"left":actor.facing>0}
+	voice_cooldown=maxf(1.0,duration+.12)
+
 func say(key:String,actor: YardActor=null,force:bool=false) -> void:
+	if is_instance_valid(actor) and mode in ["battle","result","finisher","highlight"]:
+		var event:String={"enter0":"intro","enter1":"intro","win0":"win","loss0":"loss","ko0":"loss","hurt0":"hurt","tag1":"hurt","tag0":"attack","tag2":"attack"}.get(key,"effort")
+		if data.adult_text and event in ["hurt","attack"] and rng.randf()<.5:event="rough"
+		fighter_voice(actor,event,force)
+		return
 	if not voice_lines.has(key) or (voice_cooldown>0 and not force): return
 	voice_cooldown=3.2
 	var name_:String=actor.fighter_name if is_instance_valid(actor) else "ПАЦАНЫ"
@@ -1407,9 +1584,10 @@ func refresh_runners() -> void:
 		mission_runners.append({"actor":actor,"job":job})
 
 func dispatch_selected() -> void:
-	var outcome:=data.dispatch(active_selected,expedition_route,expedition_duration)
+	var outcome:=data.dispatch(active_selected,expedition_route,expedition_duration,-1,contract_screen)
 	toast(outcome.message)
 	if outcome.ok:
+		contract_screen=false
 		play_sound("step0")
 		refresh_runners()
 		for id in data.open_ids():
@@ -1471,6 +1649,7 @@ func improve_idle() -> void:
 	toast(data.improve_bank())
 
 func choose_route(id:int) -> void:
+	if contract_screen:return
 	expedition_route=id
 
 func choose_duration(seconds:int) -> void:
@@ -1540,6 +1719,7 @@ func remaining_time() -> float:
 func begin_raid() -> void:
 	if mode!="battle" or raid_triggered:return
 	raid_triggered=true
+	consume_battle_pies()
 	commit_health()
 	mode="raid"
 	notice_time=0
@@ -1627,6 +1807,11 @@ func casino_action(action:String,index:int=-1) -> void:
 		"spin":
 			message=casino.spin(casino_bet)
 			if message.is_empty():spin_elapsed=0
+		"roulette":
+			message=casino.roulette_spin(casino_bet,roulette_spot)
+			if message.is_empty():
+				spin_elapsed=0
+				play_sound("wheel")
 		"bj_deal":message=casino.blackjack_deal(casino_bet)
 		"hit":casino.hit()
 		"stand":casino.stand()

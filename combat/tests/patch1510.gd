@@ -20,7 +20,7 @@ func casino_checks():
 	var d=Data.new()
 	d.save_path="user://payout-regression-%d.json"%OS.get_process_id()
 	var c=Casino.new(d)
-	for row in [["slot",15900],["blackjack",300],["natural",400],["push",100],["loss",0],["poker",300],["pair",100]]:
+	for row in [["slot",15900],["blackjack",300],["natural",400],["push",100],["loss",0],["poker",2500],["pair",1000]]:
 		d.coins=1000
 		d.casino_state={}
 		if row[0]=="slot":

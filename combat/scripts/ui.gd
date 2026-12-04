@@ -110,9 +110,16 @@ func _draw() -> void:
 			button(Rect2(410,510,460,70),"ДОБИТЬ   ·   %d" % ceili(game.fin_time),Callable(game,"start_finisher"),true)
 			button(Rect2(490,610,300,48),"ПРОПУСТИТЬ",Callable(game,"end_finisher"))
 		"finisher":
-			draw_rect(Rect2(0,0,1280,75),Color("#080e17"))
-			draw_rect(Rect2(0,615,1280,105),Color("#080e17"))
-			if game.fin_duration>0:text("ДОБИВАЛИТИ!",Vector2(640,170),58,GOLD,true,true)
+			if game.fin_duration>0:
+				var victor=game.a if game.fin_won else game.b
+				text(victor.fighter_name.to_upper()+" ПОБЕДИЛ",Vector2(640,106),32,PAPER,true,true)
+				var violent:bool=game.controls.option("brutal",false)
+				text("ДОБИВАЛИТИ!",Vector2(640,170),58,Color("#b42030") if violent else GOLD,true,true)
+				if violent:
+					for i in range(18):
+						var x:float=425+i*25
+						var length:float=minf(45.0,game.fin_duration*(11+i%5*8))
+						draw_line(Vector2(x,169),Vector2(x,169+length),Color("#951524"),3,true)
 			button(Rect2(965,636,264,55),"ПРОПУСТИТЬ",Callable(game,"end_finisher"))
 		"collection":
 			draw_rect(game.screen_bounds,Color("#111f29"))
@@ -126,6 +133,13 @@ func _draw() -> void:
 			text("Второе добивание · "+"  ".join(alt)+"   /   Собери три стилевых костюма",Vector2(90,458),19,PAPER)
 			button(Rect2(540,350,420,65),"ВТОРОЕ ДОБИВАНИЕ",Callable(game,"rehearse").bind(true),false,not unlocked)
 			button(Rect2(90,545,240,52),"К БОЙЦАМ",Callable(game,"open_screen").bind("roster"))
+		"invite":
+			header("БАШНЯ ВРЕМЕНИ · 20 ЭТАЖЕЙ")
+			text("Победа даёт каждому бойцу +5% к базовой силе и здоровью.",Vector2(80,240),24,GOLD)
+			for i in 3:team_card(game.data.team[i],Rect2(80+i*370,320,340,106),true)
+			button(Rect2(200,490,370,66),"ВЫБРАТЬ ТРОЙКУ",Callable(game,"open_screen").bind("roster"))
+			button(Rect2(650,490,370,66),"ВОЙТИ В БАШНЮ",Callable(game,"enter_tower").bind(5),true,not game.data.offer_valid("tower"))
+			back_button()
 		"yard": yard()
 		"districts":districts()
 		"garage":garage()
@@ -150,6 +164,7 @@ func _draw() -> void:
 		"slots": slot_machine()
 		"blackjack": blackjack_table()
 		"poker": poker_table()
+		"roulette": roulette_table()
 		"vault": vault_screen()
 		"pause":
 			battle()
@@ -183,6 +198,16 @@ func yard() -> void:
 	box(Rect2(970,112,282,115),Color(.05,.09,.11,.9),Color("4c5a54"))
 	text("СЛЕДУЮЩИЙ БОЙ",Vector2(989,140),12,MUTED,true)
 	text("Разборка %d" % (game.data.completed+1) if game.data.completed<40 else "Двор держим",Vector2(989,172),25,PAPER,true)
+	var ring:bool=game.ringing>=0
+	var invite:bool=game.data.offer_valid("job") or game.data.offer_valid("tower")
+	var dx:=sin(Time.get_ticks_msec()*.038)*5 if ring else 0.0
+	var handset:=Rect2(1134+dx,242,108,58)
+	var pulse:float=1+.09*sin(Time.get_ticks_msec()*.012) if ring else 1.0
+	draw_texture_rect(preload("res://assets/district/handset.png"),Rect2(handset.get_center()-Vector2(32,25)*pulse,Vector2(64,50)*pulse),false,GOLD if ring or invite else PAPER)
+	hits.append({"rect":handset,"action":Callable(game,"handset")})
+	if ring or invite:text("ОТВЕТИТЬ" if ring else "%d:%02d"%[int(maxf(0,game.data.offer.until-game.data.now_value()))/60,int(maxf(0,game.data.offer.until-game.data.now_value()))%60],handset.position+Vector2(54,78),14,GOLD,true,true)
+	draw_line(Vector2(401,205),Vector2(401,469),Color("#655649"),6,true)
+	draw_texture_rect(preload("res://assets/district/horn.png"),Rect2(390,166,68,61),false)
 	var next_id: int=game.data.next_unlock_id()
 	text("%s · ур. %d" % [Data.HEROES[next_id].name,Data.HEROES[next_id].unlock] if next_id>=0 else "За опыт всё открыто",Vector2(989,201),16,GOLD)
 
@@ -220,15 +245,16 @@ func roster() -> void:
 	draw_rect(game.screen_bounds,Color(.025,.045,.055,.95))
 	header("ОТРЯД  /  БОЙЦЫ, ХАРАКТЕРЫ И СВОЯ ТРОЙКА")
 	button(Rect2(219,116,265,43),"ДОБИВАЛИТИ",func():game.mode="collection")
-	var page_starts:Array=[0,8,14,18,22,26]
-	var page_ends:Array=[8,14,18,22,26,Data.HEROES.size()]
+	var page_starts:Array=[0,8,14,18,22,26,32,38,42]
+	var page_ends:Array=[8,14,18,22,26,32,38,42,Data.HEROES.size()]
 	text("СТРАНИЦА %d / %d" % [roster_page+1,page_starts.size()],Vector2(32,146),18,GOLD,true)
 	button(Rect2(985,116,263,43),"ДРУГИЕ БОЙЦЫ  →",Callable(self,"roster_next"))
 	button(Rect2(515,116,410,43),"ПОЯСА · "+Data.hero_name(game.active_selected),Callable(self,"show_belts"))
 	var start:int=page_starts[roster_page]
 	var end:int=page_ends[roster_page]
 	for id in range(start, mini(end, Data.HEROES.size())):
-		var n:int=id-start
+		if id==45:continue
+		var n:int=id-start-(1 if id==46 else 0)
 		var x:=29+(n%4)*312
 		var y:=174+(n/4)*124
 		var rect:=Rect2(x,y,291,108)
@@ -241,15 +267,18 @@ func roster() -> void:
 		if open:
 			bar(Rect2(x+85,y+79,188,7),game.data.fighters[id].hp,game.data.max_hp(id))
 			text("В ТРОЙКЕ" if id in game.data.team else "В ЗАПАСЕ",Vector2(x+85,y+96),9,MUTED,true)
+		elif id==46:text("БАШНЯ · 15 ЭТАЖЕЙ",Vector2(x+85,y+88),10,GOLD,true)
 		else:text("ТОЛЬКО ЗА ТУГРИКИ" if Data.HEROES[id].get("paid_only",false) else ("УР. %d ИЛИ НАЙМ" % Data.HEROES[id].unlock if id>=11 else "УРОВЕНЬ %d" % Data.HEROES[id].unlock),Vector2(x+85,y+88),10,MUTED,true)
 		hits.append({"rect":rect,"action":Callable(game,"choose_hero").bind(id)})
-	if roster_page>=2 and roster_page!=5:
+	if roster_page>=2 and roster_page not in [5,6,8]:
 		box(Rect2(30,313,1217,105),Color("1a3034"),Color("7c7759"),12)
 		text("КИНОЛЕГЕНДЫ · ТОЛЬКО ЗА ТУГРИКИ" if roster_page>=3 else "ЧЕТЫРЕ МАСТЕРА · БЕЗ ТРЕБОВАНИЯ УРОВНЯ",Vector2(51,352),23,GOLD,true)
 		text("У каждого — свой стиль и три случайных спецприёма. Базовая стойка доступна сразу.",Vector2(51,392),16,MUTED)
 	var id:int=game.active_selected
 	text(Data.HEROES[id].name+" — "+Data.HEROES[id].bio,Vector2(34,461),14,PAPER)
-	if id>=11 and not game.data.is_open(id):
+	if id==46 and not game.data.is_open(id):
+		text("Пройди 15 этажей башни Авторитеты",Vector2(34,500),16,GOLD)
+	elif id>=11 and not game.data.is_open(id):
 		text("Найм за тугрики, без требования уровня." if Data.HEROES[id].get("paid_only",false) else "Бесплатно на ур. %d или раньше за тугрики." % Data.HEROES[id].unlock,Vector2(34,500),14,GOLD)
 		button(Rect2(905,475,342,48),"НАНЯТЬ · %d ТГР" % Data.HEROES[id].hire,Callable(game,"recruit_selected"),true)
 	else:text("Выбери бойца, затем место в тройке:",Vector2(34,513),15,GOLD)
@@ -261,7 +290,7 @@ func roster() -> void:
 	text("Найм — только за игровую валюту. Открытые бойцы остаются навсегда.",Vector2(344,680),11,MUTED)
 
 func roster_next() -> void:
-	roster_page=(roster_page+1)%6
+	roster_page=(roster_page+1)%9
 
 func shop() -> void:
 	draw_rect(Rect2(0,0,852,720),Color(.035,.055,.065,.95))
@@ -286,8 +315,11 @@ func shop() -> void:
 	bar(Rect2(912,466,283,10),game.data.fighters[id].hp,game.data.max_hp(id))
 	text("Тренировка %d / 20" % int(game.data.fighters[id].train),Vector2(912,507),13,GOLD)
 	if game.data.fighters[id].boost: text("УСИЛЕНИЕ ГОТОВО",Vector2(1049,555),12,GOLD,true,true)
-	text("Покупки попадают в инвентарь. Применяй их к выбранному бойцу.",Vector2(34,538),13,MUTED)
-	text("Отдых доступен бесплатно — без тупика при пустом кошельке.",Vector2(34,566),12,MUTED)
+	draw_texture_rect(preload("res://assets/district/pie.png"),Rect2(35,483,48,40),false)
+	text("ПИРОЖОК · 300 ТГР · спецприёмы +25% на 3 боя",Vector2(92,519),18,GOLD,true)
+	text("В рюкзаке: %d · %s: осталось боёв %d"%[game.data.inventory.pie,Data.hero_name(id),game.data.fighters[id].pie_fights],Vector2(35,548),15,PAPER)
+	for j in 4:
+		button(Rect2(32+j*200,558,192,46),["КУПИТЬ 1","КУПИТЬ 5","БОЙЦУ","ВСЕЙ ТРОЙКЕ"][j],Callable(game,"shop_pie").bind([1,5,0,-1][j]))
 	back_button()
 	button(Rect2(238,626,245,55),"ИНВЕНТАРЬ",Callable(game,"open_screen").bind("inventory"))
 	button(Rect2(505,626,267,55),"БЕСПЛАТНЫЙ ОТДЫХ",Callable(self,"free_rest"))
@@ -336,9 +368,16 @@ func wardrobe() -> void:
 		var label:String=["СВОЙ КОСТЮМ","ЛЕСНОЙ","СИРЕНЕВЫЙ","ПЕСОЧНЫЙ"][i] if i<4 else Data.Looks.look(id,i).name
 		var label_lines:=wrap_words(label,w-24,18)
 		for line_index in mini(label_lines.size(),2): text(label_lines[line_index],Vector2(x+12,204+line_index*23),14,PAPER,true)
-		if i<4:
+		if id in [42,43,44] and (i==0 or i>=4):
+			var key:=4000+id*10+i
+			if not shirt_cache.has(key):shirt_cache[key]=load("res://assets/district/suit%d_%d.webp"%[id,i-3 if i>=4 else 0])
+			draw_texture_rect(shirt_cache[key],Rect2(x+w/2-32,212,64,83),false)
+		elif i<4:
 			var shirt_id:int=id if i==0 else 10+i
-			if id>=11 and i==0:
+			if id>=42 and i==0:
+				shirt_id=100+id
+				shirt_cache[shirt_id]=preload("res://scripts/portrait_bank.gd").texture(id)
+			elif id>=11 and i==0:
 				if not shirt_cache.has(100+id):shirt_cache[100+id]=load("res://assets/art/newthumb%d.svg" % id)
 				shirt_id=100+id
 			if not shirt_cache.has(shirt_id): shirt_cache[shirt_id]=load("res://assets/art/thumb%d.svg" % shirt_id)
@@ -364,7 +403,7 @@ func wardrobe() -> void:
 		for row in mini(lines.size(),2):text(lines[row],Vector2(x+10,443+row*22),17,PAPER,true)
 		text("НАДЕТО" if equipped else "Виден в бою",Vector2(x+10,490),14,GOLD if equipped else MUTED)
 		var owned:bool=i in game.data.fighters[id].owned_accessories
-		button(Rect2(x+10,505,167,44),"НАДЕТЬ" if owned else "%d ТГР" % Data.Looks.price("accessory",i,id),Callable(game,"buy_clothes").bind("accessory",i),not owned)
+		button(Rect2(x+10,505,167,44),"НАДЕТЬ" if owned else ("%d ТГР" % Data.Looks.price("accessory",i,id) if game.try_item==i else "ПРИМЕРИТЬ"),Callable(game,"buy_clothes").bind("accessory",i),not owned)
 	button(Rect2(31,572,220,38),"СНЯТЬ СЛОЙ",Callable(game,"remove_accessory_category"))
 	text("%d / %d" % [accessory_page+1,pages],Vector2(480,598),18,MUTED,false,true)
 	button(Rect2(596,572,225,38),"ЕЩЁ ТОВАРЫ  →",Callable(game,"accessory_page").bind(1),false,pages<=1)
@@ -539,7 +578,7 @@ func audio_settings() -> void:
 	button(Rect2(530,391,450,54),"ЗВУК: ВКЛ" if game.data.sound else "ЗВУК: ВЫКЛ",Callable(game,"toggle_sound"))
 	button(Rect2(52,477,450,66),"ОБЫЧНЫЙ ТЕКСТ",Callable(game,"set_text_mode").bind(false),not game.data.adult_text)
 	button(Rect2(530,477,450,66),"ТЕКСТ 18+",Callable(game,"set_text_mode").bind(true),game.data.adult_text)
-	text("Режимы речи и экономия сохраняются. Бои и таймеры работают с прежней скоростью.",Vector2(52,577),14,MUTED)
+	button(Rect2(994,391,240,58),"РУПОР %d%%"%int(game.data.speaker_volume*100),Callable(game,"speaker_level"))
 	button(Rect2(52,595,450,47),"BATTERY SAVER: ВКЛ" if game.data.battery_saver else "BATTERY SAVER: ВЫКЛ",Callable(game,"toggle_battery_saver"),game.data.battery_saver)
 	button(Rect2(530,595,450,47),"ПОВТОРЫ: ВКЛ" if game.data.highlights_enabled else "ПОВТОРЫ: ВЫКЛ",Callable(game,"toggle_highlights"),game.data.highlights_enabled)
 	button(Rect2(52,655,250,48),"←  НАЗАД",Callable(game,"close_audio"))
@@ -597,7 +636,7 @@ func mode_hub() -> void:
 func towers() -> void:
 	draw_rect(game.screen_bounds,Color(.025,.045,.055,.96))
 	header("БАШНИ  /  ВЫБЕРИ ПРАВИЛА ПРОХОЖДЕНИЯ")
-	for id in Data.TOWERS.size():
+	for id in 5:
 		var tower:Dictionary=Data.TOWERS[id]
 		var x:=24+id*250
 		var active:bool=game.data.tower_run.get("active",false)
@@ -614,8 +653,10 @@ func towers() -> void:
 		text("С уровня %d" % tower.unlock,Vector2(x+16,445),15,MUTED)
 		var disabled:bool=game.data.player_level<int(tower.unlock) or (active and not mine)
 		button(Rect2(x+12,469,213,47),"ДАЛЬШЕ · ЭТАЖ %d" % game.data.tower_run.floor if mine else "НАЧАТЬ",Callable(game,"enter_tower").bind(id),true,disabled)
+	if game.data.tower_run.get("active",false) and int(game.data.tower_run.id)==5:
+		button(Rect2(300,640,495,48),"ПРОДОЛЖИТЬ БАШНЮ ВРЕМЕНИ",Callable(game,"enter_tower").bind(5),true)
 	text("Выживание: без лечения и воскрешений между этажами. Начало — с полным здоровьем.",Vector2(33,574),17,MUTED)
-	text("Во всех башнях здоровье двора учитывается отдельно. Прогресс можно сохранить.",Vector2(33,605),16,MUTED)
+	text("Башня времени · полных прохождений: %d"%game.data.tower_clears[5],Vector2(33,605),16,MUTED)
 	back_button()
 	if game.data.tower_run.get("active",false): button(Rect2(823,626,410,55),"ПОКИНУТЬ ТЕКУЩУЮ БАШНЮ",Callable(game,"abandon_tower"))
 
@@ -642,12 +683,20 @@ func expeditions() -> void:
 	header("ВЫЛАЗКИ  /  ДОБЫЧА УЧИТЫВАЕТСЯ И ПОСЛЕ ЗАКРЫТИЯ ИГРЫ")
 	selected_name()
 	box(Rect2(29,145,366,365),Color("1b2a30"),Color("53614f"),12)
-	text("КУДА ОТПРАВИМ?",Vector2(46,177),19,GOLD,true)
-	for route in 3:
-		button(Rect2(44,194+route*52,335,44),Data.ROUTES[route].name,Callable(game,"choose_route").bind(route),game.expedition_route==route)
-	text(Data.ROUTES[game.expedition_route].description,Vector2(47,373),12,MUTED)
-	for i in 4:
-		button(Rect2(44+i*85,391,78,42),["1 М","5 М","20 М","1 Ч"][i],Callable(game,"choose_duration").bind(int(Data.DURATIONS[i])),game.expedition_duration==Data.DURATIONS[i])
+	text("ПРЕДЛОЖЕНИЕ ПО ТЕЛЕФОНУ" if game.contract_screen else "КУДА ОТПРАВИМ?",Vector2(46,177),19,GOLD,true)
+	var route:int=game.expedition_route
+	var route_key:=2000+route
+	if not shirt_cache.has(route_key):shirt_cache[route_key]=load("res://assets/district/route%d.webp"%route)
+	draw_texture_rect(shirt_cache[route_key],Rect2(109,184,207,115),false)
+	var spec:Dictionary=Data.ROUTES[route]
+	button(Rect2(44,205,56,72),"‹",Callable(game,"choose_route").bind(posmod(route-1,Data.ROUTES.size())))
+	button(Rect2(322,205,56,72),"›",Callable(game,"choose_route").bind((route+1)%Data.ROUTES.size()))
+	text(shorten(spec.name,215,16),Vector2(211,315),16,GOLD,true,true)
+	text(spec.description,Vector2(47,335),14,PAPER)
+	if spec.has("seconds"):text("В пути %d мин %02d сек"%[int(spec.seconds)/60,int(spec.seconds)%60],Vector2(47,411),18,GOLD)
+	else:
+		for i in 4:
+			button(Rect2(44+i*85,391,78,42),["1 М","5 М","20 М","1 Ч"][i],Callable(game,"choose_duration").bind(int(Data.DURATIONS[i])),game.expedition_duration==Data.DURATIONS[i])
 	button(Rect2(44,449,335,48),"ОТПРАВИТЬ "+Data.hero_name(game.active_selected).to_upper(),Callable(game,"dispatch_selected"),true,game.data.has_job(game.active_selected) or game.data.jobs.size()>=3)
 	for i in 3:
 		var y:=191+i*122
@@ -755,7 +804,8 @@ func loot_text(loot:Dictionary) -> String:
 	for pair in [["coins","ТГР"],["beer","пиво"],["seeds","семки"],["cigs","сиги"],["parts","детали"]]:
 		var count:int=int(loot.get(pair[0],0))
 		if count>0: parts.append("%s ×%d" % [pair[1],count])
-	if int(loot.get("costume",0))>0: parts.append("костюм")
+	if int(loot.get("costume",0))>0: parts.append("костюм бойцу")
+	if loot.has("accessory"):parts.append(Data.Looks.ACCESSORIES[int(loot.accessory)])
 	return "пока осматривается" if parts.is_empty() else ", ".join(parts)
 
 func journal_popup() -> void:
@@ -871,7 +921,7 @@ func casino_base(title:String) -> void:
 	button(Rect2(29,644,236,53),"←  КАЗИНО",Callable(game,"open_screen").bind("casino"))
 
 func casino_lobby() -> void:
-	casino_base("ТРИ ИГРЫ · СТАВКИ В ТУГРИКАХ")
+	casino_base("ЧЕТЫРЕ ИГРЫ · СТАВКИ В ТУГРИКАХ")
 	var games:Array=[["ОДНОРУКИЙ БАНДИТ","slots","Три барабана и большой рычаг."],["БЛЭКДЖЕК","blackjack","Сыграй до 21 против дилера."],["ВИДЕОПОКЕР","poker","Удерживай карты и меняй остальные."]]
 	for i in 3:
 		var x:=31+i*416
@@ -899,6 +949,7 @@ func casino_lobby() -> void:
 		var pending:bool=game.casino.active() and game.data.casino_state.get("game","")==games[i][1]
 		button(Rect2(x+22,489,344,44),"ПРОДОЛЖИТЬ" if pending else "К СТОЛУ",Callable(game,"casino_select").bind(games[i][1]),true,busy)
 		if not busy:hits.append({"rect":Rect2(x,151,388,398),"action":Callable(game,"casino_select").bind(games[i][1])})
+	button(Rect2(885,636,343,52),"ЕВРОПЕЙСКАЯ РУЛЕТКА",Callable(game,"casino_select").bind("roulette"),true,game.casino.active() and game.data.casino_state.get("game")!="roulette")
 	casino_panel(Rect2(260,568,760,48),Color(.04,.06,.045,.94),11)
 	text("Выплаты включают ставку. Незаконченные партии сохраняются.",Vector2(640,601),16,Color("d1c4ac"),false,true)
 	button(Rect2(29,644,236,53),"←  РЕЖИМЫ",Callable(game,"open_screen").bind("hub"))
@@ -1055,15 +1106,19 @@ func poker_table() -> void:
 	casino_felt(Rect2(79,208,1122,302))
 	var state:Dictionary=game.data.casino_state
 	var active:bool=state.get("phase","")=="hold"
-	text("Роял ×499 · Стрит-флеш ×99 · Каре ×49 · Фулл-хаус ×17 · Флеш ×11",Vector2(640,153),17,GOLD,false,true)
-	text("Стрит ×7 · Тройка ×5 · Две пары ×3 · Пара ×1",Vector2(640,187),17,MUTED,false,true)
+	text("За 10 ТГР: роял 50000 · стрит-флеш 15000 · каре 7500 · фулл-хаус 3500 · флеш 2000",Vector2(640,153),17,GOLD,false,true)
+	text("Стрит 1000 · тройка 500 · две пары 250 · пара 100",Vector2(640,187),17,MUTED,false,true)
 	var cards:Array=state.get("cards",[])
 	for i in 5:
 		var rect:=Rect2(130+i*211,220,175,220)
 		if cards.size()==5:playing_card(int(cards[i]),rect)
 		else:playing_card(0,rect,true)
 		if active:
-			button(Rect2(rect.position+Vector2(0,231),Vector2(175,46)),"ДЕРЖАТЬ" if not state.held[i] else "ОСТАВИТЬ ✓",Callable(game,"casino_action").bind("hold",i),bool(state.held[i]))
+			hits.append({"rect":rect,"action":Callable(game,"casino_action").bind("hold",i)})
+			if state.held[i]:
+				draw_rect(rect,GOLD,false,5)
+				draw_rect(Rect2(rect.position+Vector2(0,180),Vector2(175,40)),Color("#324d37"))
+				text("HOLD",rect.position+Vector2(87,208),22,GOLD,true,true)
 	var message:String="Выбери карты, которые хочешь оставить" if active else ("%s · ВЫПЛАТА %d" % [state.message,state.payout] if state.get("phase","")=="done" else "Пять карт. Один обмен. Без джокеров.")
 	text(message,Vector2(640,543),22,GOLD,true,true)
 	casino_bets()
@@ -1298,3 +1353,37 @@ func draw_controls() -> void:
 		text(["Рука ↑","Рука ↓","Нога ↑","Нога ↓","Спец"][i],pos+Vector2(0,6),17,GOLD,true,true)
 		if game.mode=="layout":continue
 		hits.append({"rect":Rect2(pos-Vector2.ONE*radius*.63,Vector2.ONE*radius*1.26),"action":Callable(game,"manual_hit").bind(["arm_high","arm_low","leg_high","leg_low","special"][i])})
+
+func roulette_table()->void:
+	casino_base("ЕВРОПЕЙСКАЯ РУЛЕТКА")
+	var state:Dictionary=game.data.casino_state
+	var spinning:bool=state.get("phase")=="spin"
+	var number:=int(state.get("number",0))
+	var t:=clampf(game.spin_elapsed/2.4,0,1) if spinning else 1.0
+	var offset:=TAU*2*pow(1-t,2)
+	var center:=Vector2(239,334)
+	var pocket:=TAU/37
+	draw_circle(center,192,Color("#694628"))
+	for i in 37:
+		var angle:float=i*pocket+offset
+		var color:=Color("#35654d") if i==0 else (Color("#963631") if i%2 else Color("#232627"))
+		draw_arc(center,153,angle-pocket*.49,angle+pocket*.49,5,color,53,true)
+		var pos:=center+Vector2.from_angle(angle)*156
+		text(str(game.Casino.WHEEL[i]),pos+Vector2(0,5),13,PAPER,true,true)
+	draw_circle(center,98,Color("#413326"))
+	var ball_angle:float=game.Casino.WHEEL.find(number)*pocket-TAU*4*pow(1-t,2)
+	draw_circle(center+Vector2.from_angle(ball_angle)*(128+52*(1-t)),7,Color.IVORY)
+	var spot:int=int(state.get("spot",0)) if spinning else game.roulette_spot
+	for i in 46:
+		var rect:Rect2
+		var label:String
+		if i<=36:
+			rect=Rect2(481+(i%10)*75,165+(i/10)*55,70,49)
+			label=str(i)
+		else:
+			rect=Rect2(481+((i-37)%5)*149,394+((i-37)/5)*53,142,46)
+			label=game.Casino.OUTSIDE[i-37]
+		button(rect,label,Callable(game,"roulette_pick").bind(i),spot==i,spinning)
+	if state.get("phase")=="done":text("Выпало %d · Выплата %d ТГР"%[number,state.payout],Vector2(840,550),21,GOLD,true,true)
+	casino_bets()
+	button(Rect2(830,643,390,52),"КРУТИТЬ",Callable(game,"casino_action").bind("roulette"),true,spinning)

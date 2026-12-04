@@ -9,7 +9,7 @@ func _init(owner_data) -> void:
  rng.randomize()
 func active() -> bool:return data.casino_state.get("phase","") in ["spin","play","hold"]
 func select_game(game:String) -> String:
- if game not in ["slots","blackjack","poker"]:return "Неизвестная игра"
+ if game not in ["slots","blackjack","poker","roulette"]:return "Неизвестная игра"
  if data.casino_state.get("game","")==game:return ""
  if active():return "Сначала заверши начатую партию"
  data.casino_state={"game":game,"phase":"ready"}
@@ -145,17 +145,17 @@ static func poker_rank(cards:Array) -> Dictionary:
  var straight:bool=counts.size()==5 and (int(ranks[4])-int(ranks[0])==4 or ranks==[2,3,4,5,14])
  var groups:Array=counts.values()
  groups.sort()
- if straight and flush and ranks==[10,11,12,13,14]:return {"name":"РОЯЛ-ФЛЕШ","multiplier":499}
- if straight and flush:return {"name":"СТРИТ-ФЛЕШ","multiplier":99}
- if 4 in groups:return {"name":"КАРЕ","multiplier":49}
- if groups==[2,3]:return {"name":"ФУЛЛ-ХАУС","multiplier":17}
- if flush:return {"name":"ФЛЕШ","multiplier":11}
- if straight:return {"name":"СТРИТ","multiplier":7}
- if 3 in groups:return {"name":"ТРОЙКА","multiplier":5}
- if groups.count(2)==2:return {"name":"ДВЕ ПАРЫ","multiplier":3}
+ if straight and flush and ranks==[10,11,12,13,14]:return {"name":"РОЯЛ-ФЛЕШ","base":50000}
+ if straight and flush:return {"name":"СТРИТ-ФЛЕШ","base":15000}
+ if 4 in groups:return {"name":"КАРЕ","base":7500}
+ if groups==[2,3]:return {"name":"ФУЛЛ-ХАУС","base":3500}
+ if flush:return {"name":"ФЛЕШ","base":2000}
+ if straight:return {"name":"СТРИТ","base":1000}
+ if 3 in groups:return {"name":"ТРОЙКА","base":500}
+ if groups.count(2)==2:return {"name":"ДВЕ ПАРЫ","base":250}
  for rank_ in counts:
-  if int(counts[rank_])==2:return {"name":"ПАРА","multiplier":1}
- return {"name":"НЕТ КОМБИНАЦИИ","multiplier":0}
+  if int(counts[rank_])==2:return {"name":"ПАРА","base":100}
+ return {"name":"НЕТ КОМБИНАЦИИ","base":0}
 func poker_draw() -> void:
  var state:Dictionary=data.casino_state
  if state.get("game","")!="poker" or state.get("phase","")!="hold":return
@@ -163,7 +163,32 @@ func poker_draw() -> void:
   if not state.held[i]:state.cards[i]=take(state)
  var result:=poker_rank(state.cards)
  state.message=result.name
- state.payout=int(state.bet)*int(result.multiplier)
+ state.payout=int(state.bet)*int(result.base)/int(BETS[0])
  state.phase="done"
  data.coins+=int(state.payout)
+ data.save_game()
+
+const WHEEL := [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26]
+const OUTSIDE := ["Красное","Чёрное","Чётное","Нечётное","1–12","13–24","25–36","1–18","19–36"]
+
+static func roulette_return(number:int,spot:int,bet:int)->int:
+ if spot<=36:return bet*36 if spot==number else 0
+ if number==0:return 0
+ var red:=WHEEL.find(number)%2==1
+ var bets:=[red,not red,number%2==0,number%2==1,number<=12,number>=13 and number<=24,number>=25,number<=18,number>=19]
+ return bet*(3 if spot in [41,42,43] else 2) if bets[spot-37] else 0
+
+func roulette_spin(bet:int,spot:int)->String:
+ if spot<0 or spot>45 or not can_bet(bet):return "Проверь ставку и баланс"
+ var number:=rng.randi_range(0,36)
+ data.coins-=bet
+ data.casino_state={"game":"roulette","phase":"spin","bet":bet,"spot":spot,"number":number,"payout":roulette_return(number,spot,bet)}
+ data.save_game()
+ return ""
+
+func finish_roulette()->void:
+ var state:Dictionary=data.casino_state
+ if state.get("game")!="roulette" or state.get("phase")!="spin":return
+ data.coins+=int(state.payout)
+ state.phase="done"
  data.save_game()

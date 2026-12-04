@@ -12,7 +12,22 @@ const TRACKS=[
  ["Выше сетки","low flyingknee high flyingknee"],["Пустой стакан","slip palm slip high front"],["Круг без разрыва","rasteira high middle front"],
  ["Последний дубль","body clinch hammer elbow"],["Между кадрами","palm slip chain front"],["У канатов","body jab body hook upper"],
  ["Над рингом","front high flyingknee flyingknee"],["Текучая сталь","palm intercept shoulder hammer"],["Сборщик теней","palm"],
- ["Дымовой след","blink chain slip high"],["Последний автобус","slip shoulder body hammer"]
+ ["Дымовой след","blink chain slip high"],["Последний автобус","slip shoulder body hammer"],
+["Гора не сдвинется","clinch hammer throw"],
+["Последний раунд","clinch knee throw"],
+["Лучший из лучших","parry front high"],
+["Финишная прямая","shoulder clinch hammer"],
+["Двойной натиск","middle flyingknee front"],
+["Последний гонг","body hook upper"],
+["Северный приговор","cross middle high"],
+["Гром Бангкока","clinch elbow flyingknee"],
+["Путь дракона","palm sweep front"],
+["Ночной охотник","rasteira middle front"],
+["Урок хороших манер","body upper hook"],
+["Вопрос решён","jab cross hook"],
+["Дело закрыто","front cross hammer"],
+["Проход закрыт","shoulder hammer"],
+["Последнее чтение","body hook upper headbutt"]
 ]
 static func combination(id:int) -> Array:
 	return [["←","↓","Рука"],["↓","→","Нога"],["→","←","Рука"],["←","→","Нога"]][id%4]
@@ -35,5 +50,20 @@ const LINES=[
  "Вот теперь приземлился.","Стакан цел? Тогда порядок.","Музыка кончилась, круг остался.",
  "Смена окончена.","Ты видел только первый кадр.","У канатов стало тихо.",
  "Крыши сегодня низко.","Сталь запоминает форму.","Твоё эхо заговорит моим голосом.",
- "Дым рассеется раньше следа.","Мой автобус ещё не ушёл."
+ "Дым рассеется раньше следа.","Мой автобус ещё не ушёл.",
+"Гора не сдвинется.",
+"Последний раунд.",
+"Лучший из лучших.",
+"Финишная прямая.",
+"Двойной натиск.",
+"Последний гонг.",
+"Северный приговор.",
+"Гром Бангкока.",
+"Путь дракона.",
+"Ночной охотник.",
+"Всё, урок окончен.",
+"Вопрос закрыли.",
+"На этом всё.",
+"Разговор окончен.",
+"Вопрос закрыт!"
 ]

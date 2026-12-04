@@ -567,6 +567,23 @@ const STYLES: Array=[
 ]
 
 const EXTRA_STYLE_LOOKS: Dictionary={
+42:[{"name":"Тюремный","kind":"work","top":"434649","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},{"name":"Золотой шлем","kind":"coat","top":"594d3c","pants":"29282c","trim":"c5a35b","hat":"helmet","band":"","shoe":"black","shades":false,"price":500},{"name":"Серый волк","kind":"coat","top":"393b40","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500}],
+43:[{"name":"Криминальный авторитет","kind":"blazer","top":"434649","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},{"name":"Повседневный","kind":"coat","top":"594d3c","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},{"name":"Деловой","kind":"vest","top":"393b40","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500}],
+44:[{"name":"Оперативник","kind":"leather","top":"434649","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},{"name":"Парадный","kind":"police","top":"594d3c","pants":"29282c","trim":"c5a35b","hat":"police","band":"","shoe":"black","shades":false,"price":500},{"name":"Гражданский","kind":"coat","top":"393b40","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500}],
+45:[{"name":"Охрана","kind":"blazer","top":"434649","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":true,"price":500},{"name":"Охрана","kind":"blazer","top":"594d3c","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":true,"price":500},{"name":"Охрана","kind":"blazer","top":"393b40","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":true,"price":500}],
+46:[{"name":"Малиновый пиджак","kind":"blazer","top":"434649","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},{"name":"Малиновый пиджак","kind":"blazer","top":"594d3c","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},{"name":"Малиновый пиджак","kind":"blazer","top":"393b40","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500}],
+
+32:[{"name":"Кровавый спорт","kind":"shorts","top":"b74532","pants":"22252b","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Двойной удар","kind":"tank","top":"ece6d1","pants":"343b42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Выход дракона","kind":"shorts","top":"b59a6c","pants":"252b32","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":950}],
+33:[{"name":"Воин","kind":"shorts","top":"b59575","pants":"303b43","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Бэйн","kind":"vest","top":"595d4d","pants":"454139","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Легенда","kind":"blazer","top":"344052","pants":"303747","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+34:[{"name":"Лучшие из лучших","kind":"gi","top":"e2ddd2","pants":"e2ddd2","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Лучшие из лучших 2","kind":"track","top":"303c4a","pants":"303c4a","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Неудержимые","kind":"blazer","top":"333239","pants":"333239","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+35:[{"name":"Форсаж","kind":"tank","top":"e0ddd0","pants":"323b42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},{"name":"Три икса","kind":"vest","top":"313b38","pants":"53605a","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Риддик","kind":"tank","top":"222b30","pants":"2c3338","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+36:[{"name":"Ниндзя","kind":"gi","top":"222830","pants":"222830","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Бойка","kind":"shorts","top":"b99c7a","pants":"272e35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":750},{"name":"Несчастный случай","kind":"leather","top":"3b4448","pants":"303940","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+37:[{"name":"Рокки","kind":"boxing","top":"b73b35","pants":"b73b35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Рэмбо","kind":"tank","top":"494e40","pants":"575b43","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Кобра","kind":"leather","top":"252e36","pants":"394650","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+38:[{"name":"Рокки IV","kind":"boxing","top":"b63838","pants":"b63838","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Универсальный солдат","kind":"swat","top":"53604e","pants":"414d42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Каратель","kind":"leather","top":"252b32","pants":"252b32","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+39:[{"name":"Онг-Бак","kind":"thai","top":"a88454","pants":"80623f","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Честь дракона","kind":"tank","top":"e2d4b8","pants":"3c4440","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Тройная угроза","kind":"vest","top":"4a5450","pants":"303c3a","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+40:[{"name":"Бесстрашный","kind":"kungfugi","top":"ddd6c2","pants":"3e4246","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},{"name":"Поцелуй дракона","kind":"blazer","top":"353c42","pants":"292f35","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Герой","kind":"changshan","top":"923f3a","pants":"68302e","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+41:[{"name":"Блэйд","kind":"coat","top":"20262b","pants":"25292d","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},{"name":"Разрушитель","kind":"track","top":"676a72","pants":"333841","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Пассажир 57","kind":"vest","top":"363e48","pants":"2d3740","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+
 	12:[
 		{"name":"Прораб двора","kind":"work","top":"d8b13c","pants":"5a5e4d","trim":"e2dfd0","hat":"helmet","band":"","price":550},
 		{"name":"Ветеран завода","kind":"overalls","top":"5d6974","pants":"3d4b57","trim":"c7b17a","hat":"none","band":"","price":750},
@@ -594,16 +611,33 @@ const EXTRA_STYLE_LOOKS: Dictionary={
 	]
 }
 const EXTRA_BASE_LOOKS: Dictionary={
+42:{"name":"Зимняя куртка","kind":"work","top":"504f4b","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},
+43:{"name":"Кожаная куртка","kind":"leather","top":"352f2b","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},
+44:{"name":"Генеральская форма","kind":"police","top":"465249","pants":"29282c","trim":"c5a35b","hat":"police","band":"","shoe":"black","shades":false,"price":500},
+45:{"name":"Охрана","kind":"blazer","top":"242426","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":true,"price":500},
+46:{"name":"Малиновый пиджак","kind":"blazer","top":"921f4c","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},
+
+32:{"name":"Кровавый спорт","kind":"shorts","top":"b74532","pants":"22252b","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+33:{"name":"Воин","kind":"shorts","top":"b59575","pants":"303b43","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+34:{"name":"Лучшие из лучших","kind":"gi","top":"e2ddd2","pants":"e2ddd2","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+35:{"name":"Форсаж","kind":"tank","top":"e0ddd0","pants":"323b42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},
+36:{"name":"Ниндзя","kind":"gi","top":"222830","pants":"222830","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+37:{"name":"Рокки","kind":"boxing","top":"b73b35","pants":"b73b35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+38:{"name":"Рокки IV","kind":"boxing","top":"b63838","pants":"b63838","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+39:{"name":"Онг-Бак","kind":"thai","top":"a88454","pants":"80623f","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+40:{"name":"Бесстрашный","kind":"kungfugi","top":"ddd6c2","pants":"3e4246","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},
+41:{"name":"Блэйд","kind":"coat","top":"20262b","pants":"25292d","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},
+
 	26:{"name":"Боксёр","kind":"boxing","top":"ece9db","pants":"ece9db","trim":"242934","shoe":"bare","hat":"none","band":""},
 	27:{"name":"Кикбоксёр","kind":"thai","top":"a83131","pants":"a83131","trim":"d5b063","shoe":"bare","hat":"none","band":""},
 	28:{"name":"Детектив","kind":"police","top":"4a5d70","pants":"2d3f52","trim":"d1b66a","shoe":"black","hat":"police","band":""},
 	29:{"name":"Колдун","kind":"changshan","top":"2b2322","pants":"2b2322","trim":"a6925b","shoe":"kungfu","hat":"none","band":""}
 }
-const ACCESSORIES: Array=["Без аксессуара","Кепка","Цепочка","Барсетка","Красная бандана","Чёрная шапка","Очки","Золотые часы","Спортивная сумка","Белые бинты","Красная кепка","Серебряная цепь","Синий напульсник","Белая повязка","Берет","Козырёк","Ушанка","Каска хром","Кожаный жилет","Джинсовый жилет","Жилет дорожника","Дутая безрукавка","Тельняшка сверху","Шарф в клетку","Крест на цепи","Жетон","Красный ремень","Ремень с бляхой","Поясная сумка","Пояс каратиста","Монтажный пояс","Наколенники","Щитки","Белые гетры","Красные гетры","Бинты на голени","Манжеты на брюки","Чёрные перчатки","Красные бинты","Кожаный браслет","Серебряные часы","Чёрный рюкзак","Сумка почтальона","Спортивные очки","Золотые очки"]
+const ACCESSORIES: Array=["Без аксессуара","Кепка","Цепочка","Барсетка","Красная бандана","Чёрная шапка","Очки","Золотые часы","Спортивная сумка","Белые бинты","Красная кепка","Серебряная цепь","Синий напульсник","Белая повязка","Берет","Козырёк","Ушанка","Каска хром","Кожаный жилет","Джинсовый жилет","Жилет дорожника","Дутая безрукавка","Тельняшка сверху","Шарф в клетку","Крест на цепи","Жетон","Красный ремень","Ремень с бляхой","Поясная сумка","Пояс каратиста","Монтажный пояс","Наколенники","Щитки","Белые гетры","Красные гетры","Бинты на голени","Манжеты на брюки","Чёрные перчатки","Красные бинты","Кожаный браслет","Серебряные часы","Чёрный рюкзак","Сумка почтальона","Спортивные очки","Золотые очки","Малиновый пиджак","Классические брюки","Толстая золотая цепь","Плетёная серебряная цепь","Перстень-печатка","Серьга-кольцо","Кожаные налокотники","Татуировка на плече"]
 static func look(hero:int,variant:int) -> Dictionary:
 	if variant<4 or variant>6:
 		return {}
-	if hero>=30:
+	if hero in [30,31]:
 		var idx=variant-4
 		var ninja=hero==30
 		return {"name":(["Ночной караул","Пепельный странник","Красный туман"] if ninja else ["Пиджак грузчика","Телогрейка","На рыбалке"])[idx],"kind":(["gi","track","changshan"] if ninja else ["blazer","work","vest"])[idx],"top":(["273d50","839398","854347"] if ninja else ["795f49","585f4a","39444e"])[idx],"pants":["252f3c","43504a","383038"][idx],"trim":"ada996","hat":"none","band":"","shoe":"black","price":450}
@@ -611,13 +645,19 @@ static func look(hero:int,variant:int) -> Dictionary:
 		return EXTRA_STYLE_LOOKS[hero][variant-4]
 	return STYLES[clampi(hero,0,STYLES.size()-1)][variant-4]
 static func price(kind:String,value:int,hero:int) -> int:
-	if value==0: return 0
+	if value in [0,45,46]: return 0
 	return int(look(hero,value).price) if kind=="outfit" and value>=4 else (150 if kind=="outfit" else (110+value*30 if value<=12 else 180+((value-13)%6)*55))
 
 const CATEGORIES:Array=["ГОЛОВА","КОРПУС","ПОЯС","НОГИ","РУКИ"]
 static func slot(value:int) -> String:
 	if value in [1,4,5,10,13,14,15,16,17]: return "head"
-	if value in [2,11,24,25]: return "neck"
+	if value==45:return "torso"
+	if value==46:return "trousers"
+	if value==49:return "ring"
+	if value==50:return "ear"
+	if value==51:return "elbow"
+	if value==52:return "ink"
+	if value in [2,11,24,25,47,48]: return "neck"
 	if value in [3,8,41,42]: return "bag"
 	if value in [6,43,44]: return "eyes"
 	if value in [18,19,20,21,22]: return "torso"
@@ -628,10 +668,10 @@ static func slot(value:int) -> String:
 	return "wrist"
 static func category(value:int) -> int:
 	var part:=slot(value)
-	if part in ["head","eyes"]:return 0
+	if part in ["head","eyes","ear"]:return 0
 	if part in ["neck","bag","torso","scarf"]:return 1
 	if part=="belt":return 2
-	if part in ["knee","shin"]:return 3
+	if part in ["knee","shin","trousers"]:return 3
 	return 4
 static func category_items(group:int) -> Array:
 	var result:Array=[]

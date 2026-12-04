@@ -43,147 +43,11 @@ jobs:
           PROJECT_DIR="$(dirname "$(find project -name project.godot -print -quit)")"
           test -f "$PROJECT_DIR/project.godot"
           cp -a combat/. "$PROJECT_DIR/"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg
+          python3 classic/tools/speech.py "$PROJECT_DIR"
           cp classic/scripts/actor.gd "$PROJECT_DIR/scripts/actor.gd"
-          python3 - "$PROJECT_DIR" <<'MERGE'
-          import pathlib, sys
-          root=pathlib.Path(sys.argv[1])
-          p=root/'scripts/actor.gd'
-          s=p.read_text().replace('var facing := 1.0','var arena_sprite := false\nvar arm_lost := false\nvar held_guard := false\nvar visual_identity := -1\nvar facing := 1.0',1)
-          s=s.replace('func _draw() -> void:\n','func _draw() -> void:\n\tvar identity := hero_id\n\tif visual_identity >= 0: hero_id = visual_identity\n\tdraw_fighter()\n\thero_id = identity\n\nfunc draw_fighter() -> void:\n',1)
-          s=s.replace('func draw_arm(i: int) -> void:\n','func draw_arm(i: int) -> void:\n\tif arm_lost and i == 1: return\n',1).replace('func draw_style_arm(i:int,look:Dictionary) -> void:\n','func draw_style_arm(i:int,look:Dictionary) -> void:\n\tif arm_lost and i == 1: return\n',1)
-          s=s.replace('if aim[i] != null:\n','if held_guard: target = Vector2(30 + i * 12, -62 + i * 5)\n\t\t\tif aim[i] != null:\n',1)
-          p.write_text(s)
-          p=root/'scripts/arena.gd'
-          s=p.read_text().replace('"scale":target.scale.x}', '"scale":target.scale.x,"tint":target.accent,"upper":target.textures.upperarm,"lower":target.textures.forearm,"fist":target.textures.fist}')
-          s=s.replace('draw_texture_rect_region(SPRITES.atlas(arm.id),Rect2(-145,-191,290,348),SPRITES.region(9))','draw_texture_rect(arm.upper,Rect2(-16,-58,32,64),false,arm.tint)\n\t\tdraw_texture_rect(arm.lower,Rect2(-14,0,28,57),false,arm.tint)\n\t\tdraw_texture_rect(arm.fist,Rect2(-17,47,34,32),false)')
-          p.write_text(s)
-          p=root/'tests/arena15.gd'
-          s=p.read_text(); s='\n'.join(x for x in s.split('\n') if 'var frame=preload' not in x and '"whole-body pose "+kind' not in x); p.write_text(s)
-          p=root/'scripts/actor.gd'
-          s=p.read_text().replace('var arm_lost := false','var arm_lost := false\nvar head_lost := false\nvar chest_mark := false\nvar blood_hand := false',1)
-          # Head drawing occurs in two costume paths. Hide the entire head pass.
-          s=s.replace('\tbegin_head_draw(face_dir)\n','\tbegin_head_draw(face_dir)\n\tif head_lost: draw_set_transform(Vector2(-10000,-10000))\n')
-          s=s.replace('\tdraw_fighter()\n\thero_id = identity','\tdraw_fighter()\n\tif chest_mark: draw_circle(to_facing(torso_point(BODY)),9,Color("#761924"))\n\tif blood_hand: draw_circle(to_facing(arm_points(1)[2]),12,Color("#891c2a"))\n\thero_id = identity',1)
-          p.write_text(s)
-          p=root/'scripts/main.gd'
-          s=p.read_text().replace('var fin_time=0.0','var cinematic\nvar fin_time=0.0',1)
-          s=s.replace('\tfin_moves=Finishers.moves(winner.hero_id)','\tif controls.option("brutal",false) and winner.hero_id in preload("res://scripts/cinematic_finish.gd").CUSTOM:\n\t\tcinematic=preload("res://scripts/cinematic_finish.gd").new()\n\t\tcinematic.game=self\n\t\tadd_child(cinematic)\n\t\tcinematic.begin(winner,target)\n\t\treturn\n\tfin_moves=Finishers.moves(winner.hero_id)',1)
-          s=s.replace('\tif is_instance_valid(soul):\n\t\tvar t=smoothstep','\tif is_instance_valid(cinematic):\n\t\tif cinematic.tick(dt):\n\t\t\tfin_duration+=dt\n\t\t\tif fin_duration>1.8:end_finisher()\n\t\treturn\n\tif is_instance_valid(soul):\n\t\tvar t=smoothstep',1)
-          s=s.replace('func end_finisher() -> void:\n','func end_finisher() -> void:\n\tif is_instance_valid(cinematic):cinematic.queue_free()\n\tcinematic=null\n',1)
-          s=s.replace('func clear_scene_actors() -> void:\n','func clear_scene_actors() -> void:\n\tif is_instance_valid(cinematic):cinematic.queue_free()\n\tcinematic=null\n',1)
-          p.write_text(s)
-          p=root/'scripts/ui.gd'
-          s=p.read_text().replace('\t\t\tif game.fin_duration>0:text("ДОБИВАЛИТИ!",Vector2(640,170),58,GOLD,true,true)','\t\t\tif game.fin_duration>0:\n\t\t\t\tvar victor=game.a if game.fin_won else game.b\n\t\t\t\ttext(victor.fighter_name.to_upper()+" ПОБЕДИЛ",Vector2(640,106),32,PAPER,true,true)\n\t\t\t\tvar violent:bool=game.controls.option("brutal",false)\n\t\t\t\ttext("ДОБИВАЛИТИ!",Vector2(640,170),58,Color("#b42030") if violent else GOLD,true,true)\n\t\t\t\tif violent:\n\t\t\t\t\tfor i in range(18):\n\t\t\t\t\t\tvar x:float=425+i*25\n\t\t\t\t\t\tvar length:float=minf(45.0,game.fin_duration*(11+i%5*8))\n\t\t\t\t\t\tdraw_line(Vector2(x,169),Vector2(x,169+length),Color("#951524"),3,true)',1)
-          p.write_text(s)
-          p=root/'tests/arena15.gd'
-          s=p.read_text().replace('expect(game.b.arm_lost and not game.arena.arm.is_empty(),"adult finish")','expect(game.b.head_lost,"individual adult finish")')
-          p.write_text(s)
-          p=root/'scripts/arena.gd'
-          s=p.read_text()
-          s=s.replace('\tfreeze=.05\n\tfor i in (9 if game.data.battery_saver else 20):','\tfreeze=.05\n\tif not brutal:return\n\tfor i in (9 if game.data.battery_saver else 20):',1)
-          s=s.replace('Color("#b23136") if brutal and i%3 else Color("#ffce85")','Color("#b23136")')
-          s=s.replace('\tdraw_texture_rect(ART,rect,false)','\tvar background:Texture2D=ART\n\tif game.battle_kind=="campaign":background=game.yard_texture\n\telif game.battle_kind=="tower":background=preload("res://assets/art/tower.svg")\n\telif game.battle_kind=="district":background=game.city_textures[clampi(game.district_id,0,3)]\n\tdraw_texture_rect(background,rect,false)',1)
-          p.write_text(s)
-          p=root/'scripts/main.gd'
-          s=p.read_text().replace('\tfor i in (2 if data.battery_saver else 6):\n\t\tparticles.append({"pos":origin,"v":Vector2(fx_rng.randf_range(-90,90),fx_rng.randf_range(-130,-20)),"life":.27})\n','',1)
-          p.write_text(s)
-          p=root/'tests/arena15.gd'
-          s=p.read_text().replace('\tgame.a.current_move={}\n\tgame.arena.freeze=0','\texpect(game.arena.sparks.is_empty(),"ordinary hits do not emit sparks")\n\tgame.a.current_move={}\n\tgame.arena.freeze=0',1)
-          p.write_text(s)
-          # Append cinema expansion without changing existing save indices.
-          p=root/'scripts/data.gd'
-          s=p.read_text()
-          pos=s.index('\n]',s.index('const HEROES := ['))
-          s=s[:pos]+',\n'+"{\"id\":\"bolo\",\"name\":\"Болонов Йевгений\",\"style\":\"Силовое кунг-фу\",\"color\":\"8e4239\",\"unlock\":-1,\"hp\":226,\"atk\":21.2,\"speed\":0.88,\"hire\":2800,\"paid_only\":true,\"bio\":\"Силовое кунг-фу. Три случайных спецприёма.\"},\n{\"id\":\"hardy\",\"name\":\"Антон Тяж\",\"style\":\"ММА и силовая борьба\",\"color\":\"526a60\",\"unlock\":-1,\"hp\":207,\"atk\":20.1,\"speed\":0.98,\"hire\":2600,\"paid_only\":true,\"bio\":\"ММА и силовая борьба. Три случайных спецприёма.\"},\n{\"id\":\"roberts\",\"name\":\"Эдик Брозерс\",\"style\":\"Карате и кикбоксинг\",\"color\":\"9a8171\",\"unlock\":-1,\"hp\":176,\"atk\":18.8,\"speed\":1.1,\"hire\":2200,\"paid_only\":true,\"bio\":\"Карате и кикбоксинг. Три случайных спецприёма.\"},\n{\"id\":\"diesel\",\"name\":\"Витя Бенз\",\"style\":\"Уличный силовой бой\",\"color\":\"77796a\",\"unlock\":-1,\"hp\":219,\"atk\":20.8,\"speed\":0.91,\"hire\":2700,\"paid_only\":true,\"bio\":\"Уличный силовой бой. Три случайных спецприёма.\"},\n{\"id\":\"adkins\",\"name\":\"Стас Едкий\",\"style\":\"Акробатический кикбоксинг\",\"color\":\"495d70\",\"unlock\":-1,\"hp\":188,\"atk\":20.3,\"speed\":1.16,\"hire\":2800,\"paid_only\":true,\"bio\":\"Акробатический кикбоксинг. Три случайных спецприёма.\"},\n{\"id\":\"stallone\",\"name\":\"Слава Сталёнов\",\"style\":\"Бокс и армейский ближний бой\",\"color\":\"866b51\",\"unlock\":-1,\"hp\":205,\"atk\":20,\"speed\":0.96,\"hire\":2700,\"paid_only\":true,\"bio\":\"Бокс и армейский ближний бой. Три случайных спецприёма.\"},\n{\"id\":\"lundgren\",\"name\":\"Долгий Лёндрик\",\"style\":\"Кёкусинкай и тяжёлый кикбоксинг\",\"color\":\"617689\",\"unlock\":-1,\"hp\":217,\"atk\":21.1,\"speed\":0.94,\"hire\":2800,\"paid_only\":true,\"bio\":\"Кёкусинкай и тяжёлый кикбоксинг. Три случайных спецприёма.\"},\n{\"id\":\"ja\",\"name\":\"Толя Джа\",\"style\":\"Муай-тай\",\"color\":\"9b704d\",\"unlock\":-1,\"hp\":173,\"atk\":19.4,\"speed\":1.18,\"hire\":2500,\"paid_only\":true,\"bio\":\"Муай-тай. Три случайных спецприёма.\"},\n{\"id\":\"jet\",\"name\":\"Женя Литой\",\"style\":\"Ушу и саньда\",\"color\":\"64716b\",\"unlock\":-1,\"hp\":169,\"atk\":19,\"speed\":1.23,\"hire\":2600,\"paid_only\":true,\"bio\":\"Ушу и саньда. Три случайных спецприёма.\"},\n{\"id\":\"snipes\",\"name\":\"Вася Снайперс\",\"style\":\"Карате и капоэйра\",\"color\":\"383b46\",\"unlock\":-1,\"hp\":185,\"atk\":19.8,\"speed\":1.15,\"hire\":2700,\"paid_only\":true,\"bio\":\"Карате и капоэйра. Три случайных спецприёма.\"}"+s[pos:]
-          p.write_text(s)
-          p=root/'scripts/looks.gd'
-          s=p.read_text()
-          s=s.replace('const EXTRA_STYLE_LOOKS: Dictionary={','const EXTRA_STYLE_LOOKS: Dictionary={\n'+"32:[{\"name\":\"Кровавый спорт\",\"kind\":\"shorts\",\"top\":\"b74532\",\"pants\":\"22252b\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},{\"name\":\"Двойной удар\",\"kind\":\"tank\",\"top\":\"ece6d1\",\"pants\":\"343b42\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Выход дракона\",\"kind\":\"shorts\",\"top\":\"b59a6c\",\"pants\":\"252b32\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":950}],\n33:[{\"name\":\"Воин\",\"kind\":\"shorts\",\"top\":\"b59575\",\"pants\":\"303b43\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},{\"name\":\"Бэйн\",\"kind\":\"vest\",\"top\":\"595d4d\",\"pants\":\"454139\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Легенда\",\"kind\":\"blazer\",\"top\":\"344052\",\"pants\":\"303747\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}],\n34:[{\"name\":\"Лучшие из лучших\",\"kind\":\"gi\",\"top\":\"e2ddd2\",\"pants\":\"e2ddd2\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},{\"name\":\"Лучшие из лучших 2\",\"kind\":\"track\",\"top\":\"303c4a\",\"pants\":\"303c4a\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Неудержимые\",\"kind\":\"blazer\",\"top\":\"333239\",\"pants\":\"333239\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}],\n35:[{\"name\":\"Форсаж\",\"kind\":\"tank\",\"top\":\"e0ddd0\",\"pants\":\"323b42\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":550},{\"name\":\"Три икса\",\"kind\":\"vest\",\"top\":\"313b38\",\"pants\":\"53605a\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Риддик\",\"kind\":\"tank\",\"top\":\"222b30\",\"pants\":\"2c3338\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}],\n36:[{\"name\":\"Ниндзя\",\"kind\":\"gi\",\"top\":\"222830\",\"pants\":\"222830\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},{\"name\":\"Бойка\",\"kind\":\"shorts\",\"top\":\"b99c7a\",\"pants\":\"272e35\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":750},{\"name\":\"Несчастный случай\",\"kind\":\"leather\",\"top\":\"3b4448\",\"pants\":\"303940\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}],\n37:[{\"name\":\"Рокки\",\"kind\":\"boxing\",\"top\":\"b73b35\",\"pants\":\"b73b35\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},{\"name\":\"Рэмбо\",\"kind\":\"tank\",\"top\":\"494e40\",\"pants\":\"575b43\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Кобра\",\"kind\":\"leather\",\"top\":\"252e36\",\"pants\":\"394650\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}],\n38:[{\"name\":\"Рокки IV\",\"kind\":\"boxing\",\"top\":\"b63838\",\"pants\":\"b63838\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},{\"name\":\"Универсальный солдат\",\"kind\":\"swat\",\"top\":\"53604e\",\"pants\":\"414d42\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Каратель\",\"kind\":\"leather\",\"top\":\"252b32\",\"pants\":\"252b32\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}],\n39:[{\"name\":\"Онг-Бак\",\"kind\":\"thai\",\"top\":\"a88454\",\"pants\":\"80623f\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},{\"name\":\"Честь дракона\",\"kind\":\"tank\",\"top\":\"e2d4b8\",\"pants\":\"3c4440\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Тройная угроза\",\"kind\":\"vest\",\"top\":\"4a5450\",\"pants\":\"303c3a\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}],\n40:[{\"name\":\"Бесстрашный\",\"kind\":\"kungfugi\",\"top\":\"ddd6c2\",\"pants\":\"3e4246\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":550},{\"name\":\"Поцелуй дракона\",\"kind\":\"blazer\",\"top\":\"353c42\",\"pants\":\"292f35\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Герой\",\"kind\":\"changshan\",\"top\":\"923f3a\",\"pants\":\"68302e\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}],\n41:[{\"name\":\"Блэйд\",\"kind\":\"coat\",\"top\":\"20262b\",\"pants\":\"25292d\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":550},{\"name\":\"Разрушитель\",\"kind\":\"track\",\"top\":\"676a72\",\"pants\":\"333841\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":750},{\"name\":\"Пассажир 57\",\"kind\":\"vest\",\"top\":\"363e48\",\"pants\":\"2d3740\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":950}]"+',\n',1)
-          s=s.replace('const EXTRA_BASE_LOOKS: Dictionary={','const EXTRA_BASE_LOOKS: Dictionary={\n'+"32:{\"name\":\"Кровавый спорт\",\"kind\":\"shorts\",\"top\":\"b74532\",\"pants\":\"22252b\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},\n33:{\"name\":\"Воин\",\"kind\":\"shorts\",\"top\":\"b59575\",\"pants\":\"303b43\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},\n34:{\"name\":\"Лучшие из лучших\",\"kind\":\"gi\",\"top\":\"e2ddd2\",\"pants\":\"e2ddd2\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},\n35:{\"name\":\"Форсаж\",\"kind\":\"tank\",\"top\":\"e0ddd0\",\"pants\":\"323b42\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":550},\n36:{\"name\":\"Ниндзя\",\"kind\":\"gi\",\"top\":\"222830\",\"pants\":\"222830\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},\n37:{\"name\":\"Рокки\",\"kind\":\"boxing\",\"top\":\"b73b35\",\"pants\":\"b73b35\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},\n38:{\"name\":\"Рокки IV\",\"kind\":\"boxing\",\"top\":\"b63838\",\"pants\":\"b63838\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},\n39:{\"name\":\"Онг-Бак\",\"kind\":\"thai\",\"top\":\"a88454\",\"pants\":\"80623f\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"bare\",\"price\":550},\n40:{\"name\":\"Бесстрашный\",\"kind\":\"kungfugi\",\"top\":\"ddd6c2\",\"pants\":\"3e4246\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":550},\n41:{\"name\":\"Блэйд\",\"kind\":\"coat\",\"top\":\"20262b\",\"pants\":\"25292d\",\"trim\":\"c2b497\",\"hat\":\"none\",\"band\":\"\",\"shoe\":\"black\",\"price\":550}"+',\n',1)
-          s=s.replace('\tif hero>=30:','\tif hero in [30,31]:',1)
-          p.write_text(s)
-          p=root/'scripts/moves.gd'
-          s=p.read_text().replace('static func for_style(id: int) -> Array:','const NEW_MOVES:Dictionary={'+"32:[[\"Мощный удар\",\"hammer\",1.05,0.65,8,0],[\"Контратака\",\"palm\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"clinch\",1.23,0.77,10,0],[\"Связка\",\"throw\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"cross\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n33:[[\"Мощный удар\",\"hook\",1.05,0.65,8,0],[\"Контратака\",\"clinch\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"throw\",1.23,0.77,10,0],[\"Связка\",\"body\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"knee\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n34:[[\"Мощный удар\",\"jab\",1.05,0.65,8,0],[\"Контратака\",\"front\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"middle\",1.23,0.77,10,0],[\"Связка\",\"high\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"parry\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n35:[[\"Мощный удар\",\"shoulder\",1.05,0.65,8,0],[\"Контратака\",\"hook\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"hammer\",1.23,0.77,10,0],[\"Связка\",\"body\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"clinch\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n36:[[\"Мощный удар\",\"flyingknee\",1.05,0.65,8,0],[\"Контратака\",\"front\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"high\",1.23,0.77,10,0],[\"Связка\",\"middle\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"flyingknee\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n37:[[\"Мощный удар\",\"jab\",1.05,0.65,8,0],[\"Контратака\",\"hook\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"upper\",1.23,0.77,10,0],[\"Связка\",\"body\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"elbow\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n38:[[\"Мощный удар\",\"cross\",1.05,0.65,8,0],[\"Контратака\",\"middle\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"high\",1.23,0.77,10,0],[\"Связка\",\"front\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"hammer\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n39:[[\"Мощный удар\",\"elbow\",1.05,0.65,8,0],[\"Контратака\",\"knee\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"flyingknee\",1.23,0.77,10,0],[\"Связка\",\"low\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"clinch\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n40:[[\"Мощный удар\",\"palm\",1.05,0.65,8,0],[\"Контратака\",\"front\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"sweep\",1.23,0.77,10,0],[\"Связка\",\"chain\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"front\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]],\n41:[[\"Мощный удар\",\"front\",1.05,0.65,8,0],[\"Контратака\",\"middle\",1.1400000000000001,0.71,9,1],[\"Фирменный приём\",\"rasteira\",1.23,0.77,10,0],[\"Связка\",\"front\",1.32,0.8300000000000001,11,1],[\"Завершающий удар\",\"palm\",1.4100000000000001,0.89,12,0],[\"Блок\",\"guard\",0,0.65,0,0]]"+'}\nstatic func for_style(id: int) -> Array:\n\tif NEW_MOVES.has(id):return NEW_MOVES[id]',1)
-          p.write_text(s)
-          p=root/'scripts/specials.gd'
-          s=p.read_text()
-          import re
-          match=re.search(r'const VARIANTS[^=]*=\s*\{',s)
-          assert match
-          s=s[:match.end()]+'\n'+"32:[{\"name\":\"ЖЕЛЕЗНАЯ ЛАДОНЬ\",\"rows\":[[\"palm\",1.6,0],[\"hammer\",1.6,1]]},{\"name\":\"МЕДВЕЖЬЯ ХВАТКА\",\"rows\":[[\"clinch\",0.4,0],[\"throw\",1.6,1]]},{\"name\":\"КИТАЙСКИЙ МОЛОТ\",\"rows\":[[\"body\",1.0666666666666667,0],[\"cross\",1.0666666666666667,1],[\"hammer\",1.0666666666666667,0]]}],\n33:[{\"name\":\"ТЯЖЁЛЫЙ РАУНД\",\"rows\":[[\"hook\",1.0666666666666667,0],[\"body\",1.0666666666666667,1],[\"upper\",1.0666666666666667,0]]},{\"name\":\"БОРЦОВСКИЙ ЗАХВАТ\",\"rows\":[[\"clinch\",0.4,0],[\"sweep\",1.0666666666666667,1],[\"throw\",1.0666666666666667,0]]},{\"name\":\"БУЛЬДОЗЕР\",\"rows\":[[\"shoulder\",1.6,0],[\"knee\",1.6,1]]}],\n34:[{\"name\":\"ЧИСТАЯ ТЕХНИКА\",\"rows\":[[\"jab\",1.0666666666666667,0],[\"cross\",1.0666666666666667,1],[\"high\",1.0666666666666667,0]]},{\"name\":\"СТОП-КИК\",\"rows\":[[\"front\",1.6,0],[\"middle\",1.6,1]]},{\"name\":\"КОНТРАТАКА\",\"rows\":[[\"parry\",0.4,0],[\"cross\",1.0666666666666667,1],[\"front\",1.0666666666666667,0]]}],\n35:[{\"name\":\"ПОЛНЫЙ ГАЗ\",\"rows\":[[\"shoulder\",1.6,0],[\"hammer\",1.6,1]]},{\"name\":\"КРУТЯЩИЙ МОМЕНТ\",\"rows\":[[\"body\",1.0666666666666667,0],[\"hook\",1.0666666666666667,1],[\"cross\",1.0666666666666667,0]]},{\"name\":\"СЕМЕЙНЫЙ ПОДРЯД\",\"rows\":[[\"clinch\",0.4,0],[\"knee\",1.0666666666666667,1],[\"throw\",1.0666666666666667,0]]}],\n36:[{\"name\":\"ВОЗДУШНАЯ ДВОЙНОЙ КИК\",\"rows\":[[\"flyingknee\",1.6,0],[\"front\",1.6,1]]},{\"name\":\"ТРИ УДАРА В ПРЫЖКЕ\",\"rows\":[[\"middle\",1.0666666666666667,0],[\"high\",1.0666666666666667,1],[\"flyingknee\",1.0666666666666667,0]]},{\"name\":\"ОБРАТНЫЙ ВИНТ\",\"rows\":[[\"low\",1.0666666666666667,0],[\"front\",1.0666666666666667,1],[\"high\",1.0666666666666667,0]]}],\n37:[{\"name\":\"ЖЕЛЕЗНЫЙ РАУНД\",\"rows\":[[\"body\",1.0666666666666667,0],[\"hook\",1.0666666666666667,1],[\"upper\",1.0666666666666667,0]]},{\"name\":\"ВТОРОЕ ДЫХАНИЕ\",\"rows\":[[\"slip\",0.4,0],[\"jab\",1.0666666666666667,1],[\"cross\",1.0666666666666667,0]]},{\"name\":\"СТАЛЬНАЯ ДВОЙКА\",\"rows\":[[\"cross\",1.6,0],[\"hammer\",1.6,1]]}],\n38:[{\"name\":\"СЕВЕРНЫЙ УДАР\",\"rows\":[[\"cross\",1.6,0],[\"high\",1.6,1]]},{\"name\":\"ЛЕДЯНОЙ МОЛОТ\",\"rows\":[[\"hammer\",1.6,0],[\"body\",1.6,1]]},{\"name\":\"ДВОЙНОЙ КИК\",\"rows\":[[\"middle\",1.0666666666666667,0],[\"front\",1.0666666666666667,1],[\"front\",1.0666666666666667,0]]}],\n39:[{\"name\":\"ВОСЕМЬ КОНЕЧНОСТЕЙ\",\"rows\":[[\"elbow\",1.0666666666666667,0],[\"knee\",1.0666666666666667,1],[\"elbow\",1.0666666666666667,0]]},{\"name\":\"ЛЕТЯЩЕЕ КОЛЕНО\",\"rows\":[[\"flyingknee\",3.2,0]]},{\"name\":\"ТАЙСКИЙ КЛИНЧ\",\"rows\":[[\"clinch\",0.4,0],[\"knee\",1.0666666666666667,1],[\"knee\",1.0666666666666667,0]]}],\n40:[{\"name\":\"БЫСТРЫЕ ЛАДОНИ\",\"rows\":[[\"palm\",1.0666666666666667,0],[\"chain\",1.0666666666666667,1],[\"palm\",1.0666666666666667,0]]},{\"name\":\"ЛЕТЯЩИЙ ДРАКОН\",\"rows\":[[\"front\",1.6,0],[\"front\",1.6,1]]},{\"name\":\"ВЕТЕР УШУ\",\"rows\":[[\"slip\",0.4,0],[\"sweep\",1.0666666666666667,1],[\"high\",1.0666666666666667,0]]}],\n41:[{\"name\":\"НОЧНОЙ КРУГ\",\"rows\":[[\"middle\",1.6,0],[\"front\",1.6,1]]},{\"name\":\"ТЕНЕВОЙ ШАГ\",\"rows\":[[\"slip\",0.4,0],[\"palm\",1.0666666666666667,1],[\"front\",1.0666666666666667,0]]},{\"name\":\"ОХОТНИК\",\"rows\":[[\"rasteira\",1.6,0],[\"high\",1.6,1]]}]"+',\n'+s[match.end():]
-          p.write_text(s)
-          p=root/'scripts/finishers.gd'
-          s=p.read_text()
-          for key,addition in [('const TRACKS=',"[\"Гора не сдвинется\",\"clinch hammer throw\"],\n[\"Последний раунд\",\"clinch knee throw\"],\n[\"Лучший из лучших\",\"parry front high\"],\n[\"Финишная прямая\",\"shoulder clinch hammer\"],\n[\"Двойной натиск\",\"middle flyingknee front\"],\n[\"Последний гонг\",\"body hook upper\"],\n[\"Северный приговор\",\"cross middle high\"],\n[\"Гром Бангкока\",\"clinch elbow flyingknee\"],\n[\"Путь дракона\",\"palm sweep front\"],\n[\"Ночной охотник\",\"rasteira middle front\"]"),('const LINES=',"\"Гора не сдвинется.\",\n\"Последний раунд.\",\n\"Лучший из лучших.\",\n\"Финишная прямая.\",\n\"Двойной натиск.\",\n\"Последний гонг.\",\n\"Северный приговор.\",\n\"Гром Бангкока.\",\n\"Путь дракона.\",\n\"Ночной охотник.\"")]:
-              pos=s.index('\n]',s.index(key))
-              s=s[:pos]+',\n'+addition+s[pos:]
-          p.write_text(s)
-          p=root/'scripts/tactics.gd'
-          s=p.read_text()
-          pos=s.index('\n]',s.index('const PLANS='))
-          s=s[:pos]+',\n'+"[140,\"hammer\",\"palm\"],\n[170,\"hook\",\"clinch\"],\n[170,\"jab\",\"front\"],\n[170,\"shoulder\",\"hook\"],\n[170,\"flyingknee\",\"front\"],\n[170,\"jab\",\"hook\"],\n[170,\"cross\",\"middle\"],\n[170,\"elbow\",\"knee\"],\n[170,\"palm\",\"front\"],\n[170,\"front\",\"middle\"]"+s[pos:]
-          p.write_text(s)
-          p=root/'scripts/ui.gd'
-          s=p.read_text().replace('[0,8,14,18,22,26]','[0,8,14,18,22,26,32,38]').replace('[8,14,18,22,26,Data.HEROES.size()]','[8,14,18,22,26,32,38,Data.HEROES.size()]').replace('(roster_page+1)%6','(roster_page+1)%8').replace('roster_page>=2 and roster_page!=5','roster_page>=2 and roster_page not in [5,6]')
-          s=s.replace('load("res://assets/fighters/face%d.png" % id)','load("res://assets/fighters/face%d.png" % id) if id<32 else load("res://assets/fighters/face%d.svg" % id)',1)
-          p.write_text(s)
-          p=root/'scripts/actor.gd'
-          s=p.read_text().replace('return Rig25.profile(hero_id)','return NEW_PROFILES.get(hero_id, Rig25.profile(clampi(hero_id,0,29))) if hero_id>=32 else Rig25.profile(hero_id)',1)
-          s=s.replace('func rig_profile() -> Vector4:','const NEW_PROFILES:Dictionary={'+"32:Vector4(1.24,0.18,1.24,1.04),33:Vector4(1.1,0.2,1.12,1),34:Vector4(0.94,0.23,0.94,1),35:Vector4(1.17,0.18,1.17,1.02),36:Vector4(1.03,0.22,1.05,1),37:Vector4(1.12,0.2,1.13,1),38:Vector4(1.13,0.2,1.1,0.98),39:Vector4(0.94,0.23,0.96,1),40:Vector4(0.88,0.24,0.91,1),41:Vector4(1.01,0.22,1.02,1)"+'}\nconst NEW_STANCES:Dictionary={'+"32:20,33:4,34:1,35:20,36:21,37:3,38:16,39:6,40:14,41:23"+'}\nfunc rig_profile() -> Vector4:',1)
-          s=s.replace('textures["head"]=load("res://assets/fighters/face%d.png" % hero_id)','textures["head"]=load("res://assets/fighters/face%d.svg" % hero_id) if hero_id>=32 else load("res://assets/fighters/face%d.png" % hero_id)',1)
-          s=s.replace('if style_id==25:target=Vector2(67,-41) if i==0 else Vector2(51,-18)','if style_id==25:target=Vector2(67,-41) if i==0 else Vector2(51,-18)\n\t\t\tif style_id>=32:\n\t\t\t\tvar stance:int=NEW_STANCES.get(style_id,0)\n\t\t\t\ttarget=Vector2(35+i*15,-55+i*12) if stance in [3,6,21] else (Vector2(55+i*12,-20+i*12) if stance in [4,20] else Vector2(48+i*16,-38+i*15))',1)
-          p.write_text(s)
-          # Validate every new data row and all variant indices before packaging.
-          p=root/'tests/cinema16.gd'
-          p.write_text('extends SceneTree\nfunc _initialize():\n\tvar data=preload("res://scripts/data.gd").new()\n\tvar specials=preload("res://scripts/specials.gd")\n\tvar moves=preload("res://scripts/moves.gd")\n\tvar finishes=preload("res://scripts/finishers.gd")\n\tassert(data.HEROES.size()==42 and data.fighters.size()==42)\n\tfor id in range(32,42):\n\t\tassert(moves.for_style(id).size()>3)\n\t\tassert(finishes.moves(id).size()>1)\n\t\tassert(load("res://assets/fighters/face%d.png"%id)!=null)\n\t\tfor variant in range(3):\n\t\t\tassert(specials.variant_sequence(id,variant).size()>0)\n\t\t\tassert(not data.Looks.look(id,variant+4).is_empty())\n\tprint("CINEMA16 OK")\n\tquit()\n')
-          # Draw the kicking leg in front of the garment, in both costume paths.
-          p=root/'scripts/actor.gd'
-          s=p.read_text()
-          for start,end,helper,params,call in [
-              ('\tfor i in range(2):\n\t\trender_far = i == 0\n\t\tvar pts := leg_points(i)','\tdraw_arm(0)','draw_classic_leg','i:int,dressed:bool','draw_classic_leg(i,dressed)'),
-              ('\tfor i in 2:\n\t\trender_far = i == 0\n\t\tvar pts:=leg_points(i)','\tdraw_style_arm(0,look)','draw_costume_leg','i:int,look:Dictionary','draw_costume_leg(i,look)')]:
-              a=s.index(start,s.index('func draw_fighter()') if helper=='draw_classic_leg' else s.index('func draw_style_costume()'))
-              b=s.index(end,a)
-              body=s[a:b].splitlines()[1:]
-              body='\n'.join(line[1:] if line.startswith('\t') else line for line in body)
-              setup=''
-              if helper=='draw_costume_leg':
-                  setup='\tvar kind:String=look.kind\n\tvar pants:=Color(look.pants)\n\tvar trim:=Color(look.trim)\n\tvar shorts:bool=kind in ["shorts","thai","boxing","sambo"]\n\tvar boots:bool=kind in ["boxing","savate","vest","track","police","swat","work","overalls","coat","drunk","telnyashka"]\n'
-              s=s[:a]+'\tfor i in range(2):\n\t\tif kick_clock<=0.0 or i!=kick_side:'+call+'\n'+s[b:]
-              anchor='\tdraw_arm(1)\n' if helper=='draw_classic_leg' else '\tdraw_style_arm(1,look)\n'
-              s=s.replace(anchor,'\tif kick_clock>0.0:\n\t\tvar i:int=kick_side\n\t\t'+call+'\n'+anchor,1)
-              s+='\nfunc '+helper+'('+params+') -> void:\n'+setup+body+'\n'
-          p.write_text(s)
-          p=root/'scripts/main.gd'
-          s=p.read_text().replace('actor.scale=Vector2.ONE*1.25','actor.scale=Vector2.ONE*1.40',1).replace('actor.anchor_y=385','actor.anchor_y=362',1).replace('actor.position=pos\n\tactor.anchor_y=362','actor.position=Vector2(pos.x,362)\n\tactor.anchor_y=362',1)
-          p.write_text(s)
-          p=root/'scripts/ui.gd'
-          s=p.read_text().replace('\t\t\tdraw_rect(Rect2(0,0,1280,75),Color("#080e17"))\n','').replace('\t\t\tdraw_rect(Rect2(0,615,1280,105),Color("#080e17"))\n','')
-          p.write_text(s)
-          # Include dynamically loaded assets in Android export.
-          p=root/'export_presets.cfg'
-          s=p.read_text()
-          s=re.sub(r'^export_filter=.*$', 'export_filter="all_resources"',s,flags=re.M)
-          p.write_text(s)
-          # Neck mask follows the collar; no triangular shoulder remnants.
-          p=root/'scripts/actor.gd'
-          s=p.read_text()
-          old='var uv=PackedVector2Array([Vector2(0,0),Vector2(1,0),Vector2(1,.70),Vector2(.67,.81),Vector2(.65,1),Vector2(.37,1),Vector2(.36,.81),Vector2(0,.70)])'
-          new='var uv=PackedVector2Array([Vector2(0,0),Vector2(1,0),Vector2(1,.68),Vector2(.83,.74),Vector2(.69,.77),Vector2(.62,.81),Vector2(.60,.89),Vector2(.57,.94),Vector2(.44,.94),Vector2(.40,.90),Vector2(.38,.81),Vector2(.30,.76),Vector2(.15,.72),Vector2(0,.68)])'
-          assert old in s
-          s=s.replace(old,new,1)
-          p.write_text(s)
-          MERGE
-          sed -i 's/^version\/code=.*/version\/code=62/;s/^version\/name=.*/version\/name="1.5.11"/' "$PROJECT_DIR/export_presets.cfg"
-          python3 - "$PROJECT_DIR/scripts/main.gd" <<'FIX'
-          import pathlib, sys, re
-          p = pathlib.Path(sys.argv[1])
-          s = p.read_text()
-          for name in ("ground", "extent"):
-              s, n = re.subn(r"(\bvar\s+" + name + r")\s*:=", r"\1 =", s)
-              print(f"Fixed {name}: {n}")
-          p.write_text(s)
-          FIX
+          sed -i 's/^version\/code=.*/version\/code=63/;s/^version\/name=.*/version\/name="1.6.0"/;s/^export_filter=.*/export_filter="all_resources"/' "$PROJECT_DIR/export_presets.cfg"
           rm -f "$PROJECT_DIR/release.keystore"
           sed -i '/^keystore\/release/d' "$PROJECT_DIR/export_presets.cfg"
           python3 - <<'PY'
@@ -195,9 +59,9 @@ jobs:
           print("::add-mask::" + s["password"], flush=True)
           env = dict(os.environ, GODOT_ANDROID_KEYSTORE_RELEASE_PATH=str(p), GODOT_ANDROID_KEYSTORE_RELEASE_USER=s["alias"], GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=s["password"])
           project = next(pathlib.Path("project").rglob("project.godot")).parent
-          output = str(pathlib.Path("out/Dvor-Legends-1.5.11.apk").resolve())
+          output = str(pathlib.Path("out/Dvor-Legends-1.6.0.apk").resolve())
           try:
-              for args in (["--editor", "--import"], ["--quit-after", "120"], ["--script", "res://tests/arena15.gd"], ["--script", "res://tests/cinema16.gd"], ["--script", "res://tests/patch1510.gd"]):
+              for args in (["--editor", "--import"], ["--quit-after", "120"], ["--script", "res://tests/arena15.gd"], ["--script", "res://tests/cinema16.gd"], ["--script", "res://tests/patch1510.gd"], ["--script", "res://tests/content16.gd"]):
                   run = subprocess.run(["./godot", "--headless", "--path", str(project), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
                   print(run.stdout, flush=True)
                   if run.returncode or "SCRIPT ERROR" in run.stdout or "Parse Error" in run.stdout or "Failed to load script" in run.stdout:
@@ -207,14 +71,14 @@ jobs:
               p.unlink(missing_ok=True)
           PY
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.5.11.apk
-          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.5.11.apk
-          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.5.11.apk > "$RUNNER_TEMP/dvor-badging.txt"
+          "$SDK/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/Dvor-Legends-1.6.0.apk
+          "$SDK/build-tools/35.0.0/aapt" dump permissions out/Dvor-Legends-1.6.0.apk
+          "$SDK/build-tools/35.0.0/aapt" dump badging out/Dvor-Legends-1.6.0.apk > "$RUNNER_TEMP/dvor-badging.txt"
           if grep -q application-debuggable "$RUNNER_TEMP/dvor-badging.txt"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Dvor-Legends-1.5.11-APK
-          path: out/Dvor-Legends-1.5.11.apk
+          name: Dvor-Legends-1.6.0-APK
+          path: out/Dvor-Legends-1.6.0.apk
 
       - name: Render and verify the actual battle scene
         run: |
@@ -226,10 +90,19 @@ jobs:
           DVOR_SHOTS="$PWD/out" xvfb-run -a ./godot --path "$PROJECT_DIR" --rendering-method gl_compatibility --resolution 1280x720 --script res://tests/patch1510.gd -- --capture 2>&1 | tee "$RUNNER_TEMP/portrait-check.log"
           ! grep -E 'SCRIPT ERROR|Parse Error' "$RUNNER_TEMP/portrait-check.log"
           test -s out/alkash.png && test -s out/cinema.png && test -s out/collar.png
+          DVOR_SHOTS="$PWD/out" xvfb-run -a ./godot --path "$PROJECT_DIR" --rendering-method gl_compatibility --resolution 1280x720 --script res://tests/content16.gd -- --capture 2>&1 | tee "$RUNNER_TEMP/district.log"
+          ! grep -E 'SCRIPT ERROR|Parse Error' "$RUNNER_TEMP/district.log"
+          test -s out/deputy.png
+          curl -fsSL --retry 3 'https://github.com/leorok21-source/Dvor-Legends/releases/download/hybrid-1.5.11-47152886763-1/Dvor-Legends-1.5.11.apk' -o "$RUNNER_TEMP/previous.apk"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/35.0.0"
+          for file in "$RUNNER_TEMP/previous.apk" out/Dvor-Legends-1.6.0.apk; do
+            "$SDK/apksigner" verify --print-certs "$file" | grep 'certificate SHA-256 digest' > "$file.cert"
+          done
+          diff "$RUNNER_TEMP/previous.apk.cert" out/Dvor-Legends-1.6.0.apk.cert
       - name: Publish tested APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="hybrid-1.5.11-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" out/Dvor-Legends-1.5.11.apk out/battle.png out/alkash.png out/cinema.png out/collar.png --target "$GITHUB_SHA" --title "Dvor Legends 1.5.11" --notes "Исправлены руки, переделаны дистанционные атаки, убраны вертушки."
+          tag="hybrid-1.6.0-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" out/Dvor-Legends-1.6.0.apk out/battle.png out/alkash.png out/cinema.png out/collar.png out/yard.png out/deputy.png out/roulette.png out/studio.png --target "$GITHUB_SHA" --title "Dvor Legends 1.6.0" --notes "Башенные боссы, Башня времени, вылазки, звонки, бойцы и обновлённое казино."

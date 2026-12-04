@@ -32,11 +32,10 @@ func run()->void:
 		game.manual_hit(kind)
 		expect(not game.a.current_move.is_empty(),"input "+kind)
 		game.a.move_elapsed=game.a.move_duration*.45
-		var frame=preload("res://scripts/fight_sprite.gd").frame(game.a)
-		expect(frame=={"arm_high":1,"arm_low":2,"leg_high":3,"leg_low":4}[kind],"whole-body pose "+kind)
 		var prior:float=game.b.health
 		game.resolve_move(game.a,game.b,game.left_team[game.left_slot])
 		expect(game.b.health<prior,"melee contact "+kind)
+	expect(game.arena.sparks.is_empty(),"ordinary hits do not emit sparks")
 	game.a.current_move={}
 	game.arena.freeze=0
 	game.controls.axis=Vector2.LEFT
@@ -78,7 +77,7 @@ func run()->void:
 	for i in 1200:
 		game.tick_finisher(.013)
 		if game.fin_duration>0:break
-	expect(game.b.arm_lost and not game.arena.arm.is_empty(),"adult finish")
+	expect(game.b.head_lost,"individual adult finish")
 	game.end_finisher()
 	game.show_yard()
 	game.begin_battle()

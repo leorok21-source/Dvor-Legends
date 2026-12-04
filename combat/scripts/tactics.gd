@@ -10,7 +10,22 @@ const PLANS=[
  [186,"cross","front"],[134,"wristthrow","parry"],[155,"hook","low"],[141,"elbow","sweep"],
  [132,"hammer","shoulder"],[183,"elbow","flyingknee"],[157,"slip","front"],[175,"rasteira","middle"],
  [139,"clinch","cross"],[162,"chain","front"],[149,"body","jab"],[190,"cross","high"],
- [151,"hammer","intercept"],[265,"palm","energy"],[320,"sweep","star"],[141,"shoulder","front"]
+ [151,"hammer","intercept"],[265,"palm","energy"],[320,"sweep","star"],[141,"shoulder","front"],
+[140,"hammer","palm"],
+[170,"hook","clinch"],
+[170,"jab","front"],
+[170,"shoulder","hook"],
+[170,"flyingknee","front"],
+[170,"jab","hook"],
+[170,"cross","middle"],
+[170,"elbow","knee"],
+[170,"palm","front"],
+[170,"front","middle"],
+[160,"hook","body"],
+[165,"parry","cross"],
+[162,"jab","front"],
+[140,"hammer","shoulder"],
+[151,"body","hook"]
 ]
 static func walk(actor, distance:float) -> float:
 	var reach:float=PLANS[actor.style_id][0]

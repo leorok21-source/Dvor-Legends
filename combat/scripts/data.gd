@@ -4,6 +4,8 @@ extends RefCounted
 const Looks=preload("res://scripts/looks.gd")
 var adult_text:=false
 var pending_station:Dictionary={}
+var offer:Dictionary={}
+var speaker_volume:=.65
 var casino_state:Dictionary={}
 const HEROES := [
 	{"id":"syava", "name":"Сява", "style":"Рукопашник", "color":"2874ba", "unlock":0, "hp":136, "atk":14.0, "speed":1.0, "bio":"Прёт вперёд, давит сериями и бьёт по корпусу."},
@@ -37,7 +39,22 @@ const HEROES := [
 	{"id": "patrickov", "name": "Роберт с Патриков", "style": "Жидкий металл", "color": "8a98a2", "unlock": -1, "hp": 214, "atk": 20.6, "speed": 1.02, "hire": 3200, "paid_only": true, "bio": "Холодный преследователь. Острые контры, таран и нечеловеческая стойкость."},
 	{"id": "shantsun", "name": "Шан Цун", "style": "Магия душ", "color": "c5a35c", "unlock": -1, "hp": 184, "atk": 21.2, "speed": 1.05, "hire": 3500, "paid_only": true, "bio": "Колдун. Давит магическими сериями, призрачным пламенем и похищением души."}, 
 	{"id":"ninja","name":"Ниндзя","style":"Теневой бой","color":"344557","unlock":-1,"hp":155,"atk":17.5,"speed":1.25,"hire":1900,"paid_only":true,"bio":"Держит дистанцию сюрикеном и исчезает в дыму."},
-	{"id":"alkash","name":"Алкаш","style":"Шаткая стойка","color":"826c60","unlock":25,"hp":162,"atk":15.2,"speed":.98,"hire":700,"bio":"Бывший грузчик. Сбивает ритм коротким шагом и тяжёлым плечом."}
+	{"id":"alkash","name":"Алкаш","style":"Шаткая стойка","color":"826c60","unlock":25,"hp":162,"atk":15.2,"speed":.98,"hire":700,"bio":"Бывший грузчик. Сбивает ритм коротким шагом и тяжёлым плечом."},
+{"id":"bolo","name":"Болонов Йевгений","style":"Силовое кунг-фу","color":"8e4239","unlock":-1,"hp":226,"atk":21.2,"speed":0.88,"hire":2800,"paid_only":true,"bio":"Силовое кунг-фу. Три случайных спецприёма."},
+{"id":"hardy","name":"Антон Тяж","style":"ММА и силовая борьба","color":"526a60","unlock":-1,"hp":207,"atk":20.1,"speed":0.98,"hire":2600,"paid_only":true,"bio":"ММА и силовая борьба. Три случайных спецприёма."},
+{"id":"roberts","name":"Эдик Брозерс","style":"Карате и кикбоксинг","color":"9a8171","unlock":-1,"hp":176,"atk":18.8,"speed":1.1,"hire":2200,"paid_only":true,"bio":"Карате и кикбоксинг. Три случайных спецприёма."},
+{"id":"diesel","name":"Витя Бенз","style":"Уличный силовой бой","color":"77796a","unlock":-1,"hp":219,"atk":20.8,"speed":0.91,"hire":2700,"paid_only":true,"bio":"Уличный силовой бой. Три случайных спецприёма."},
+{"id":"adkins","name":"Стас Едкий","style":"Акробатический кикбоксинг","color":"495d70","unlock":-1,"hp":188,"atk":20.3,"speed":1.16,"hire":2800,"paid_only":true,"bio":"Акробатический кикбоксинг. Три случайных спецприёма."},
+{"id":"stallone","name":"Слава Сталёнов","style":"Бокс и армейский ближний бой","color":"866b51","unlock":-1,"hp":205,"atk":20,"speed":0.96,"hire":2700,"paid_only":true,"bio":"Бокс и армейский ближний бой. Три случайных спецприёма."},
+{"id":"lundgren","name":"Долгий Лёндрик","style":"Кёкусинкай и тяжёлый кикбоксинг","color":"617689","unlock":-1,"hp":217,"atk":21.1,"speed":0.94,"hire":2800,"paid_only":true,"bio":"Кёкусинкай и тяжёлый кикбоксинг. Три случайных спецприёма."},
+{"id":"ja","name":"Толя Джа","style":"Муай-тай","color":"9b704d","unlock":-1,"hp":173,"atk":19.4,"speed":1.18,"hire":2500,"paid_only":true,"bio":"Муай-тай. Три случайных спецприёма."},
+{"id":"jet","name":"Женя Литой","style":"Ушу и саньда","color":"64716b","unlock":-1,"hp":169,"atk":19,"speed":1.23,"hire":2600,"paid_only":true,"bio":"Ушу и саньда. Три случайных спецприёма."},
+{"id":"snipes","name":"Вася Снайперс","style":"Карате и капоэйра","color":"383b46","unlock":-1,"hp":185,"atk":19.8,"speed":1.15,"hire":2700,"paid_only":true,"bio":"Карате и капоэйра. Три случайных спецприёма."},
+{"id":"docent","name":"Доцент","style":"Тюремная рукопашка","color":"504f4b","unlock":1,"hp":179,"atk":15,"speed":1,"bio":"Тюремная рукопашка","hire":0},
+{"id":"fomich","name":"Фомич","style":"Контрбокс","color":"352f2b","unlock":1,"hp":184,"atk":16,"speed":1.05,"bio":"Контрбокс","hire":0},
+{"id":"general","name":"Генерал Расторгуйкин","style":"Полицейская рукопашка","color":"465249","unlock":1,"hp":188,"atk":16,"speed":1,"bio":"Полицейская рукопашка","hire":0},
+{"id":"guardboss","name":"Шкаф","style":"Тяжёлая рукопашка","color":"242426","unlock":999,"hp":210,"atk":18,"speed":0.84,"bio":"Тяжёлая рукопашка","hire":0},
+{"id":"deputy","name":"Народный депутат","style":"Грязный бокс","color":"921f4c","unlock":999,"hp":192,"atk":17,"speed":0.94,"bio":"Грязный бокс","hire":0}
 ]
 var vault_principal:=0
 var vault_interest:=0.0
@@ -70,7 +87,7 @@ var last_rest := 0.0
 var test_mode := false
 var saved_at := 0.0
 var save_path: String="user://yard-save.json"
-var inventory: Dictionary={"beer":6,"cigs":2,"seeds":2,"parts":0}
+var inventory: Dictionary={"pie":0,"beer":6,"cigs":2,"seeds":2,"parts":0}
 var costume_drops: Array=[]
 var jobs: Array=[]
 var expedition_history:Array=[]
@@ -79,18 +96,32 @@ var bank_level:=1
 var bank_balance:=0.0
 var bank_checked:=0.0
 var tower_run: Dictionary={}
-var tower_records: Array=[0,0,0,0,0]
-var tower_clears: Array=[0,0,0,0,0]
+var tower_records: Array=[0,0,0,0,0,0]
+var tower_clears: Array=[0,0,0,0,0,0]
 const TOWERS: Array=[
  {"name":"ПАНЕЛЬКА","floors":5,"unlock":1,"difficulty":0,"bonus":2000},
  {"name":"ВЫСОТКА","floors":10,"unlock":5,"difficulty":7,"bonus":5000},
  {"name":"АВТОРИТЕТЫ","floors":15,"unlock":10,"difficulty":14,"bonus":10000},
  {"name":"ВЫЖИВАНИЕ","floors":10,"unlock":1,"difficulty":0,"bonus":5000,"survival":true},
- {"name":"ЦИТАДЕЛЬ","floors":14,"unlock":10,"difficulty":24,"bonus":3000,"hard":true}]
+ {"name":"ЦИТАДЕЛЬ","floors":14,"unlock":10,"difficulty":24,"bonus":3000,"hard":true},
+ {"name":"БАШНЯ ВРЕМЕНИ","floors":20,"unlock":1,"difficulty":20,"bonus":6000}]
 const ROUTES: Array=[
  {"name":"ГАРАЖИ","description":"Тугрики, детали, одежда","color":"7a8e81"},
  {"name":"РЫНОК","description":"Пиво, семки, сигареты","color":"ba9d6d"},
- {"name":"СТАРЫЙ СПОРТЗАЛ","description":"Костюмы, семки, тугрики","color":"838aaa"}]
+ {"name":"СТАРЫЙ СПОРТЗАЛ","description":"Костюмы, семки, тугрики","color":"838aaa"},
+{"name": "ЗАБРОШЕННЫЙ ЗАВОД", "description": "Медь из щитовой", "event": "Нашёл связку ключей от электроцеха.", "seconds": 480, "item": "parts", "amount": 4, "color": "938568"},
+{"name": "ВОКЗАЛ", "description": "Багаж и забытые вещи", "event": "Носильщик показал невостребованный чемодан.", "seconds": 180, "item": "coins", "amount": 95, "color": "938568"},
+{"name": "СТРОЙКА", "description": "Запасы бригады", "event": "Прораб отдал ящик за помощь с разгрузкой.", "seconds": 360, "item": "parts", "amount": 3, "color": "938568"},
+{"name": "ПОДПОЛЬНАЯ КАЧАЛКА", "description": "Экипировка боксёров", "event": "Выиграл спор у дежурного тренера.", "seconds": 420, "item": "gear", "amount": 1, "color": "938568"},
+{"name": "НОЧНОЙ КЛУБ", "description": "Гардероб после закрытия", "event": "Гардеробщик нашёл жетон без хозяина.", "seconds": 600, "item": "gear", "amount": 1, "color": "938568"},
+{"name": "КОМИССИОННЫЙ МАГАЗИН", "description": "Уценённая одежда", "event": "Хозяйка вынесла куртку с целой молнией.", "seconds": 300, "item": "costume", "amount": 1, "color": "938568"},
+{"name": "ОСОБНЯК АВТОРИТЕТА", "description": "Хозяйский тайник", "event": "За картиной обнаружился конверт.", "seconds": 1100, "item": "coins", "amount": 380, "color": "938568"},
+{"name": "КИНОСТУДИЯ", "description": "Костюмы со съёмок", "event": "Костюмер дал примерить дублёрский наряд.", "seconds": 900, "item": "costume", "amount": 1, "color": "938568"},
+{"name": "ПРОМЫШЛЕННАЯ ЗОНА", "description": "Запчасти у проходной", "event": "Сторож променял подшипники на новости.", "seconds": 720, "item": "parts", "amount": 7, "color": "938568"},
+{"name": "ЗАБРОШЕННЫЙ СКЛАД", "description": "Ящики снабжения", "event": "На антресолях уцелела коробка провизии.", "seconds": 520, "item": "seeds", "amount": 4, "color": "938568"},
+{"name": "АВТОБАЗА", "description": "Ремкомплекты водителей", "event": "Диспетчер отдал списанный инструмент.", "seconds": 390, "item": "parts", "amount": 5, "color": "938568"},
+{"name": "СТАРЫЙ УНИВЕРМАГ", "description": "Остатки коллекции", "event": "В витрине сохранился манекен в костюме.", "seconds": 650, "item": "costume", "amount": 1, "color": "938568"},
+{"name": "ПОДВАЛЫ РАЙОНА", "description": "Тайники жильцов", "event": "За трубой отопления звякнула мелочь.", "seconds": 150, "item": "coins", "amount": 65, "color": "938568"}]
 const DURATIONS: Array=[60,300,1200,3600]
 
 
@@ -98,7 +129,7 @@ func _init() -> void:
 	bank_checked=Time.get_unix_time_from_system()
 	vault_checked=bank_checked
 	for h in HEROES:
-		fighters.append({"hp": float(h.hp), "stance_mode":1, "train":0, "outfit":0, "owned_outfits":[0], "accessory":0, "equipped_accessories":[], "owned_accessories":[0], "boost":false,"stats":{"power":0,"health":0,"defense":0,"endurance":0,"speed":0}})
+		fighters.append({"hp": float(h.hp), "stance_mode":1, "train":0, "outfit":0, "owned_outfits":[0], "accessory":0, "equipped_accessories":[], "owned_accessories":[0], "tower_bonuses":0,"pie_fights":0,"boost":false,"stats":{"power":0,"health":0,"defense":0,"endurance":0,"speed":0}})
 
 func is_open(id: int) -> bool:
 	return id >= 0 and id < HEROES.size() and (id in unlocked_ids or (not HEROES[id].get("paid_only",false) and player_level >= HEROES[id].unlock))
@@ -110,10 +141,10 @@ func open_ids() -> Array:
 	return ids
 
 func max_hp(id: int) -> float:
-	return float(HEROES[id].hp) + float(fighters[id].train) * 5.0 + float(fighters[id].stats.health)*10.0
+	return float(HEROES[id].hp)*(1+.05*int(fighters[id].tower_bonuses)) + float(fighters[id].train) * 5.0 + float(fighters[id].stats.health)*10.0
 
 func attack(id: int) -> float:
-	return float(HEROES[id].atk) + float(fighters[id].train) * 0.9 + float(fighters[id].stats.power)*1.5
+	return float(HEROES[id].atk)*(1+.05*int(fighters[id].tower_bonuses)) + float(fighters[id].train) * 0.9 + float(fighters[id].stats.power)*1.5
 
 func equip(id: int, slot: int) -> String:
 	if not is_open(id): return "Этот боец ещё не открыт"
@@ -202,6 +233,7 @@ func sell_drop(variant:int) -> String:
 func buy_cosmetic(kind: String, value: int, id: int) -> String:
 	if not is_open(id): return "Боец пока закрыт"
 	var f: Dictionary = fighters[id]
+	if kind=="accessory" and value in [45,46] and value not in fighters[id].owned_accessories:return "Победи депутата в башне"
 	var owned_key := "owned_outfits" if kind == "outfit" else "owned_accessories"
 	var key := "outfit" if kind == "outfit" else "accessory"
 	if kind not in ["outfit","accessory"] or value<0 or value>(6 if kind=="outfit" else Looks.ACCESSORIES.size()-1): return "Такого предмета нет"
@@ -299,7 +331,7 @@ func save_game() -> void:
 	if test_mode: return
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null: return
-	file.store_string(JSON.stringify({"version":9,"league":league,"belts":belts,"season":season,"city_progress":city_progress,"garage_levels":garage_levels,"highlights_enabled":highlights_enabled,"battery_saver":battery_saver,"vault_principal":vault_principal,"vault_interest":vault_interest,"vault_checked":vault_checked,"vault_last_bonus":vault_last_bonus,"pending_station":pending_station,"casino_state":casino_state,"adult_text":adult_text,"inventory":inventory,"costume_drops":costume_drops,"jobs":jobs,"expedition_history":expedition_history,"job_serial":job_serial,"bank_level":bank_level,"bank_balance":bank_balance,"bank_checked":bank_checked,"tower_run":tower_run,"tower_records":tower_records,"tower_clears":tower_clears,"player_level":player_level,"xp":xp,"unlocked_ids":unlocked_ids,"music_volume":music_volume,"effects_volume":effects_volume,"voices_enabled":voices_enabled,"coins":coins,"completed":completed,"wins":wins,"losses":losses,"team":team,"fighters":fighters,"yard_level":yard_level,"sound":sound,"saved_at":Time.get_unix_time_from_system(),"last_rest":last_rest}))
+	file.store_string(JSON.stringify({"version":10,"offer":offer,"speaker_volume":speaker_volume,"league":league,"belts":belts,"season":season,"city_progress":city_progress,"garage_levels":garage_levels,"highlights_enabled":highlights_enabled,"battery_saver":battery_saver,"vault_principal":vault_principal,"vault_interest":vault_interest,"vault_checked":vault_checked,"vault_last_bonus":vault_last_bonus,"pending_station":pending_station,"casino_state":casino_state,"adult_text":adult_text,"inventory":inventory,"costume_drops":costume_drops,"jobs":jobs,"expedition_history":expedition_history,"job_serial":job_serial,"bank_level":bank_level,"bank_balance":bank_balance,"bank_checked":bank_checked,"tower_run":tower_run,"tower_records":tower_records,"tower_clears":tower_clears,"player_level":player_level,"xp":xp,"unlocked_ids":unlocked_ids,"music_volume":music_volume,"effects_volume":effects_volume,"voices_enabled":voices_enabled,"coins":coins,"completed":completed,"wins":wins,"losses":losses,"team":team,"fighters":fighters,"yard_level":yard_level,"sound":sound,"saved_at":Time.get_unix_time_from_system(),"last_rest":last_rest}))
 
 func load_game() -> void:
 	if test_mode or not FileAccess.file_exists(save_path): return
@@ -397,7 +429,8 @@ func now_value(value:float=-1) -> float:
 func has_job(id:int) -> bool:
 	return jobs.any(func(job):return int(job.hero)==id)
 
-func dispatch(id:int,route:int,duration:int,at:float=-1) -> Dictionary:
+func dispatch(id:int,route:int,duration:int,at:float=-1,contract:=false) -> Dictionary:
+	if contract and (not offer_valid("job",at) or route!=int(offer.route)):return {"ok":false,"message":"Предложение истекло"}
 	if not is_open(id): return {"ok":false,"message":"Сначала открой бойца"}
 	if has_job(id): return {"ok":false,"message":"Этот боец уже на вылазке"}
 	if jobs.size()>=3: return {"ok":false,"message":"Все три вылазки уже заняты"}
@@ -405,12 +438,25 @@ func dispatch(id:int,route:int,duration:int,at:float=-1) -> Dictionary:
 	job_serial+=1
 	var now:=now_value(at)
 	var tier:int=DURATIONS.find(duration)
+	duration=int(ROUTES[route].get("seconds",duration))
+	if route>=3:tier=0 if duration<300 else (1 if duration<600 else 2)
 	var random:=RandomNumberGenerator.new()
 	random.seed=int(now)*31+job_serial*901+id*17
 	var cash:int=[30,120,360,900][tier]
 	var multiplier:float=1.25 if route==0 else (.8 if route==1 else .95)
 	var loot:Dictionary={"coins":int(cash*multiplier*(1.0+float(fighters[id].train)*.02)),"beer":[1,2,4,8][tier]+(1 if route==1 else 0),"cigs":1 if tier>0 or random.randf()<.5 else 0,"seeds":1+(1 if route==2 and tier>0 else 0),"parts":(tier+1)*(2 if route==0 else 1),"costume":0}
 	if job_serial==1 or random.randf()<(.65 if route==2 else .22+.1*tier): loot.costume=random.randi_range(1,3)
+	if route>=3:
+		var spec:Dictionary=ROUTES[route]
+		if spec.item=="costume":
+			if random.randf()<.5:loot.costume=4
+		elif spec.item=="gear":
+			loot.accessory=random.randi_range(1,Looks.ACCESSORIES.size()-1)
+		else:loot[spec.item]=int(loot.get(spec.item,0))+int(spec.amount)
+	if contract:
+		offer={}
+		loot.coins+=250
+		loot.costume=4
 	jobs.append({"encounter":((job_serial-1)%4 if job_serial==1 or job_serial%3==0 else -1),"choice":-1,"id":job_serial,"hero":id,"route":route,"duration":duration,"started":now,"finish":now+duration,"paused":0.0,"loot":loot,"journal":journal_plan(route,job_serial)})
 	save_game()
 	return {"ok":true,"message":HEROES[id].name+" отправился на вылазку","id":job_serial}
@@ -443,7 +489,23 @@ func claim_job(job_id:int,at:float=-1) -> Dictionary:
 		var loot:Dictionary=job.loot.duplicate(true)
 		coins+=int(loot.coins)
 		for item in ["beer","cigs","seeds","parts"]: inventory[item]=int(inventory[item])+int(loot.get(item,0))
-		if int(loot.get("costume",0))>0: costume_drops.append(int(loot.costume))
+		var fighter:Dictionary=fighters[int(job.hero)]
+		if int(loot.get("costume",0))>0:
+			var missing:=range(1,7).filter(func(v):return v not in fighter.owned_outfits)
+			if missing.is_empty():
+				loot.costume=0
+				loot.coins+=150
+				coins+=150
+			else:
+				loot.costume=missing[int(job.id)%missing.size()]
+				fighter.owned_outfits.append(loot.costume)
+		if loot.has("accessory"):
+			var accessory:=int(loot.accessory)
+			if accessory in fighter.owned_accessories:
+				loot.erase("accessory")
+				loot.coins+=75
+				coins+=75
+			else:fighter.owned_accessories.append(accessory)
 		var notes:=journal_notes(job,at)
 		expedition_history.append({"hero":int(job.hero),"route":int(job.route),"notes":notes,"loot":loot.duplicate(true),"time":now_value(at)})
 		while expedition_history.size()>12: expedition_history.pop_front()
@@ -491,8 +553,10 @@ func improve_bank() -> String:
 
 func start_tower(id:int) -> String:
 	if id<0 or id>=TOWERS.size(): return "Башня не найдена"
+	if id==5 and not offer_valid("tower"):return "Нужно приглашение по телефону"
 	if player_level<int(TOWERS[id].unlock): return "Нужен уровень %d" % TOWERS[id].unlock
 	if tower_run.get("active",false): return "Сначала продолжи или заверши текущую башню"
+	if id==5:offer={}
 	var boosts:Array=[]
 	for hero in team:
 		boosts.append(bool(fighters[hero].boost))
@@ -523,6 +587,16 @@ func tower_reward(won:bool) -> Dictionary:
 		tower_run.last_rewarded=floor_
 		complete=floor_>=int(TOWERS[id].floors)
 		if complete:
+			for fighter in fighters:
+				for item in [45,46]:
+					if item not in fighter.owned_accessories:fighter.owned_accessories.append(item)
+			if id==2 and 46 not in unlocked_ids:unlocked_ids.append(46)
+			if id==5:
+				for hero in tower_run.team:fighters[int(hero)].tower_bonuses=int(fighters[int(hero)].tower_bonuses)+1
+				inventory.parts+=12
+				var hero:int=int(tower_run.team.pick_random())
+				var missing:=range(1,7).filter(func(v):return v not in fighters[hero].owned_outfits)
+				if not missing.is_empty() and randf()<.35:fighters[hero].owned_outfits.append(missing.pick_random())
 			money+=int(TOWERS[id].bonus)
 			experience+=40
 			tower_clears[id]=int(tower_clears[id])+1
@@ -546,6 +620,8 @@ func tower_reward(won:bool) -> Dictionary:
 	return {"bank_income":bank_bonus,"ok":true,"tower":true,"won":won,"complete":complete,"floor":floor_,"total":int(TOWERS[id].floors),"name":TOWERS[id].name,"money":money,"xp":experience,"levels":levels,"unlocked":unlocked,"old_level":old_level,"level":player_level,"current_xp":xp,"required_xp":xp_required()}
 
 func load_expansion(parsed:Dictionary) -> void:
+	offer=parsed.get("offer",{}).duplicate(true) if parsed.get("offer") is Dictionary else {}
+	speaker_volume=clampf(float(parsed.get("speaker_volume",.65)),0,1)
 	var raw_inventory=parsed.get("inventory",{})
 	if raw_inventory is Dictionary:
 		for key in inventory: inventory[key]=maxi(0,int(raw_inventory.get(key,inventory[key])))
@@ -564,7 +640,7 @@ func load_expansion(parsed:Dictionary) -> void:
 			var hero:=int(job.get("hero",-1))
 			if not is_open(hero) or hero in seen: continue
 			if not job.has("loot") or not job.loot is Dictionary: continue
-			var clean:Dictionary={"id":int(job.get("id",0)),"hero":hero,"route":clampi(int(job.get("route",0)),0,2),"duration":maxi(60,int(job.get("duration",60))),"started":float(job.get("started",0)),"finish":float(job.get("finish",0)),"paused":float(job.get("paused",0)),"loot":job.loot,"journal":job.get("journal",journal_plan(clampi(int(job.get("route",0)),0,2),int(job.get("id",0))))}
+			var clean:Dictionary={"id":int(job.get("id",0)),"hero":hero,"route":clampi(int(job.get("route",0)),0,ROUTES.size()-1),"duration":maxi(60,int(job.get("duration",60))),"started":float(job.get("started",0)),"finish":float(job.get("finish",0)),"paused":float(job.get("paused",0)),"loot":job.loot,"journal":job.get("journal",journal_plan(clampi(int(job.get("route",0)),0,ROUTES.size()-1),int(job.get("id",0))))}
 			clean.encounter=clampi(int(job.get("encounter",-1)),-1,3)
 			clean.choice=clampi(int(job.get("choice",-1)),-1,1)
 			if clean.choice>=0 and clean.encounter>=0:clean.choice_note=str(job.get("choice_note",preload("res://scripts/city.gd").ENCOUNTERS[clean.encounter].notes[clean.choice]))
@@ -603,6 +679,12 @@ func journal_plan(route:int,serial:int) -> Array:
 	 ["Зашёл в старый зал. Пахнет железом и великими планами.","Местный чемпион тренирует только разговоры.","Поцапались за единственную целую грушу.","Объяснил, что без разминки так нельзя.","В раздевалке стоит пыльный шкаф. Открываю.","Возвращаюсь. Размялся и с пустыми руками не ушёл."]]
 	var lines:Array=stories[clampi(route,0,2)].duplicate()
 	if serial%3==0: lines[1]="Нашёл заначку. Считаю мелочь с серьёзным лицом."
+	if route>=3:
+		lines[0]="Вышел на маршрут: "+str(ROUTES[route].name)
+		lines[1]=ROUTES[route].description
+		lines[2]=ROUTES[route].event
+		lines[3]="Договорился о доле для двора."
+		lines[4]="Проверил добычу и упаковал вещи."
 	var moments:Array=[0.0,.18,.4,.62,.83,1.0]
 	var notes:Array=[]
 	for i in lines.size(): notes.append({"at":float(moments[i]),"text":lines[i]})
@@ -681,6 +763,7 @@ func equip_accessory(f:Dictionary,value:int) -> void:
 	f.equipped_accessories=equipped
 
 func recruit(id:int) -> String:
+	if id>=45:return "Награда за башню"
 	if id<11 or id>=HEROES.size():return "Этот боец открывается за опыт"
 	if is_open(id):return "Боец уже открыт"
 	var price:int=int(HEROES[id].hire)
@@ -747,3 +830,26 @@ func set_stance(id:int,collection:bool) -> String:
 	fighters[id].stance_mode=1 if collection else 0
 	save_game()
 	return "Стойка коллекции выбрана" if collection else "Базовая стойка выбрана"
+
+func buy_pies(count:int)->String:
+	if count not in [1,5] or coins<300*count:return "Не хватает тугриков"
+	coins-=300*count
+	inventory.pie+=count
+	save_game()
+	return "Пирожки в рюкзаке: %d"%inventory.pie
+
+func eat_pies(crew:Array)->String:
+	if crew.is_empty() or inventory.pie<crew.size():return "Пирожков не хватает"
+	for id in crew:
+		if not is_open(id):return "Боец недоступен"
+	for id in crew:fighters[id].pie_fights=int(fighters[id].pie_fights)+3
+	inventory.pie-=crew.size()
+	save_game()
+	return "Урон спецприёмов +25%"
+
+func offer_valid(kind:String,at:float=-1)->bool:
+	return offer.get("kind","")==kind and now_value(at)<float(offer.get("until",0))
+
+func finish_call(index:int)->void:
+	offer={"kind":"tower" if index==5 else "job","route":[3,1,10,0,12,0][index],"until":now_value()+300}
+	save_game()
