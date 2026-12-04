@@ -103,6 +103,12 @@ func run():
 			for i in 3:check(not g.Specials.variant_sequence(id,i).is_empty(),"special")
 			check(not g.Finishers.moves(id).is_empty(),"finish")
 			a.free()
+	# Start the range checks with fresh actors facing each other.
+	g.begin_battle()
+	g.a.position.x=450
+	g.b.position.x=820
+	g.a.facing=1
+	g.b.facing=-1
 	for kind in ["knife","pistol","service","energy","star","breath"]:
 		for shooter in [g.a,g.b]:
 			shooter.current_move={"kind":kind,"hand":1}
