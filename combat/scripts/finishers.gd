@@ -11,7 +11,7 @@ const TRACKS=[
  ["До гонга","jab elbow knee cross"],["В тесном коридоре","intercept clinch elbow hammer"],["Стальная хватка","hammer shoulder clinch throw"],
  ["Выше сетки","low flyingknee high flyingknee"],["Пустой стакан","slip palm slip high front"],["Круг без разрыва","rasteira high middle front"],
  ["Последний дубль","body clinch hammer elbow"],["Между кадрами","palm slip chain front"],["У канатов","body jab body hook upper"],
- ["Над рингом","front high flyingknee flyingknee"],["Текучая сталь","palm intercept shoulder hammer"],["Сборщик теней","palm"],
+ ["Над рингом","front high flyingknee flyingknee"],["Текучая сталь","palm intercept shoulder hammer"],["Сборщик теней","palm chain cross upper"],
  ["Дымовой след","blink chain slip high"],["Последний автобус","slip shoulder body hammer"],
 ["Гора не сдвинется","clinch hammer throw"],
 ["Последний раунд","clinch knee throw"],
