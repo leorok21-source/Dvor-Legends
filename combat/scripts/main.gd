@@ -1424,6 +1424,10 @@ func apply_audio_settings() -> void:
 
 func fighter_voice(actor:YardActor,event:String,force:=false)->void:
 	if not is_instance_valid(actor) or (not force and voice_cooldown>0):return
+	if actor.hero_id<42:
+		if event=="finish":say("win0",actor,force)
+		elif event=="special":say("enter1",actor,force)
+		return
 	var key:="f%d_%s"%[actor.hero_id,event]
 	if not DistrictLines.TEXT.has(key):return
 	var duration:=district_audio(key,voice_player,data.effects_volume if data.voices_enabled else 0)
@@ -1431,7 +1435,7 @@ func fighter_voice(actor:YardActor,event:String,force:=false)->void:
 	voice_cooldown=maxf(1.0,duration+.12)
 
 func say(key:String,actor: YardActor=null,force:bool=false) -> void:
-	if is_instance_valid(actor) and mode in ["battle","result","finisher","highlight"]:
+	if is_instance_valid(actor) and actor.hero_id>=42 and mode in ["battle","result","finisher","highlight"]:
 		var event:String={"enter0":"intro","enter1":"intro","win0":"win","loss0":"loss","ko0":"loss","hurt0":"hurt","tag1":"hurt","tag0":"attack","tag2":"attack"}.get(key,"effort")
 		if data.adult_text and event in ["hurt","attack"] and rng.randf()<.5:event="rough"
 		fighter_voice(actor,event,force)
