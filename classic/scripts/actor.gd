@@ -432,7 +432,7 @@ func draw_fighter() -> void:
 	if costume>=4 or hero_id>=11:
 		draw_style_costume()
 		return
-	var dressed := hero_id != 2 or costume > 0
+	var dressed := true
 	for i in range(2):
 		if kick_clock<=0.0 or i!=kick_side:draw_classic_leg(i,dressed)
 	draw_arm(0)
@@ -661,7 +661,7 @@ func draw_style_arm(i:int,look:Dictionary) -> void:
 	if metal_arm:
 		draw_style_box(colored_box(Color("9eb7b9"),4),Rect2(-14,-17,30,31))
 		for y in [-8,0,8]:draw_line(Vector2(-10,y),Vector2(12,y),Color("3a575f"),3,true)
-	elif kind in ["boxing","savate"] or look.get("gloves",false):
+	elif look.get("gloves",false) and not kind in ["boxing","savate","shorts","thai","sambo"]:
 		draw_style_box(colored_box(Color(look.trim),6),Rect2(-19,-20,42,39))
 		draw_line(Vector2(-14,9),Vector2(14,9),Color(look.pants),7,true)
 	elif style_id in [15,17] and (current_move.is_empty() or current_move.get("kind","") in ["palm","parry","clinch","wristthrow"]):
@@ -719,7 +719,7 @@ func draw_style_costume() -> void:
 	var top:=Color(look.top)
 	var pants:=Color(look.pants)
 	var trim:=Color(look.trim)
-	var shorts:bool=kind in ["shorts","thai","boxing","sambo"]
+	var shorts:bool=false
 	var boots:bool=kind in ["boxing","savate","vest","track","police","swat","work","overalls","coat","drunk","telnyashka"]
 	for i in range(2):
 		if kick_clock<=0.0 or i!=kick_side:draw_costume_leg(i,look)
@@ -1154,7 +1154,7 @@ func draw_costume_leg(i:int,look:Dictionary) -> void:
 	var kind:String=look.kind
 	var pants:=Color(look.pants)
 	var trim:=Color(look.trim)
-	var shorts:bool=kind in ["shorts","thai","boxing","sambo"]
+	var shorts:bool=false
 	var boots:bool=kind in ["boxing","savate","vest","track","police","swat","work","overalls","coat","drunk","telnyashka"]
 	render_far = i == 0
 	var pts:=leg_points(i)
