@@ -6,6 +6,8 @@ var adult_text:=false
 var pending_station:Dictionary={}
 var offer:Dictionary={}
 var speaker_volume:=.65
+const Trade=preload("res://scripts/trade.gd")
+var trading_clock:Callable=Time.get_datetime_dict_from_system
 var casino_state:Dictionary={}
 const HEROES := [
 	{"id":"syava", "name":"Сява", "style":"Рукопашник", "color":"2874ba", "unlock":0, "hp":136, "atk":14.0, "speed":1.0, "bio":"Прёт вперёд, давит сериями и бьёт по корпусу."},
@@ -159,6 +161,7 @@ func equip(id: int, slot: int) -> String:
 	return HEROES[id].name + " в тройке"
 
 func purchase(kind: String,id: int) -> String:
+	if kind in ["beer","cigs","seeds"] and not Trade.open(trading_clock.call(),false):return "Ларёк закрыт"
 	if kind in ["beer","cigs","seeds"]:
 		var price:int={"beer":35,"cigs":30,"seeds":160}[kind]
 		if coins<price: return "Не хватает тугриков"
@@ -230,14 +233,19 @@ func sell_drop(variant:int) -> String:
 	save_game()
 	return "Костюм продан за 60 тугриков"
 
-func buy_cosmetic(kind: String, value: int, id: int) -> String:
+func buy_cosmetic(kind: String, value: int, id: int,market:=false) -> String:
+	if market:
+		var now:Dictionary=trading_clock.call()
+		if not Trade.open(now,true) or [kind,value] not in Trade.stock(now):return "Предложение недоступно"
+	elif kind=="outfit" and value>=17 and value not in fighters[id].owned_outfits:return "Только на чёрном рынке"
 	if not is_open(id): return "Боец пока закрыт"
 	var f: Dictionary = fighters[id]
 	if kind=="accessory" and value in [45,46] and value not in fighters[id].owned_accessories:return "Победи депутата в башне"
 	var owned_key := "owned_outfits" if kind == "outfit" else "owned_accessories"
 	var key := "outfit" if kind == "outfit" else "accessory"
-	if kind not in ["outfit","accessory"] or value<0 or value>(6 if kind=="outfit" else Looks.ACCESSORIES.size()-1): return "Такого предмета нет"
+	if kind not in ["outfit","accessory"] or value<0 or value>(Trade.LAST_SUIT if kind=="outfit" else Looks.ACCESSORIES.size()-1): return "Такого предмета нет"
 	var price := Looks.price(kind,value,id)
+	if market:price=price*3/4
 	if value in f[owned_key]:
 		f[key] = value
 		if kind=="accessory": equip_accessory(f,value)
@@ -392,7 +400,7 @@ func load_game() -> void:
 				if fighters[i][owned_key] is Array:
 					for value in fighters[i][owned_key]:
 						if value is int or value is float:
-							var integer:=clampi(int(value),0,6 if owned_key=="owned_outfits" else Looks.ACCESSORIES.size()-1)
+							var integer:=clampi(int(value),0,Trade.LAST_SUIT if owned_key=="owned_outfits" else Looks.ACCESSORIES.size()-1)
 							if integer not in normalized: normalized.append(integer)
 				fighters[i][owned_key]=normalized
 			var stats_raw=fighters[i].get("stats",{})
@@ -401,7 +409,7 @@ func load_game() -> void:
 				for stat in stats_clean: stats_clean[stat]=clampi(int(stats_raw.get(stat,0)),0,20)
 			fighters[i].stats=stats_clean
 			fighters[i].stance_mode=clampi(int(fighters[i].get("stance_mode",1)),0,1)
-			fighters[i].outfit=clampi(int(fighters[i].outfit),0,6)
+			fighters[i].outfit=clampi(int(fighters[i].outfit),0,Trade.LAST_SUIT)
 			fighters[i].accessory=clampi(int(fighters[i].accessory),0,Looks.ACCESSORIES.size()-1)
 			if not raw[i].has("equipped_accessories"):
 				fighters[i].equipped_accessories=[int(fighters[i].accessory)] if int(fighters[i].accessory)>0 else []
@@ -832,6 +840,7 @@ func set_stance(id:int,collection:bool) -> String:
 	return "Стойка коллекции выбрана" if collection else "Базовая стойка выбрана"
 
 func buy_pies(count:int)->String:
+	if not Trade.open(trading_clock.call(),false):return "Ларёк закрыт"
 	if count not in [1,5] or coins<300*count:return "Не хватает тугриков"
 	coins-=300*count
 	inventory.pie+=count

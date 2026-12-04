@@ -614,6 +614,9 @@ func buy(kind: String) -> void:
 		preview_actor.health=float(data.fighters[active_selected].hp)
 		preview_actor.real_hp_max=data.max_hp(active_selected)
 
+func market_purchase(kind:String,value:int)->void:
+	toast(data.buy_cosmetic(kind,value,active_selected,true))
+
 func buy_clothes(kind: String,value: int) -> void:
 	if kind=="accessory" and value not in data.fighters[active_selected].owned_accessories and try_item!=value:
 		try_item=value
@@ -1700,7 +1703,7 @@ func set_text_mode(adult:bool) -> void:
 	data.save_game()
 	toast("Жёсткие реплики включены" if adult else "Обычные реплики включены")
 func wardrobe_page(step:int) -> void:
-	ui.clothes_page=posmod(ui.clothes_page+step,2)
+	ui.clothes_page=posmod(ui.clothes_page+step,5)
 func accessory_page(step:int) -> void:
 	ui.accessory_page=posmod(ui.accessory_page+step,maxi(1,ceili(Data.Looks.category_items(ui.accessory_category).size()/4.0)))
 

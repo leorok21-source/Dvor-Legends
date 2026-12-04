@@ -432,8 +432,15 @@ func _draw() -> void:
 	if blood_hand: draw_circle(to_facing(arm_points(1)[2]),12,Color("#891c2a"))
 	hero_id = identity
 
+const Dress=preload("res://scripts/dress_art.gd")
+
 func draw_fighter() -> void:
 	if textures.is_empty() or arms.is_empty(): return
+	if has_accessory(77):
+		begin_torso_draw()
+		draw_set_transform(to_facing(torso_point(Vector2(-10,-59))),.42*facing+torso_angle()*facing,Vector2(facing,1))
+		draw_texture_rect(Dress.props[9],Rect2(-12,-99,24,174),false)
+		draw_set_transform(Vector2.ZERO)
 	if costume>=4 or hero_id>=11:
 		draw_style_costume()
 		return
@@ -465,7 +472,7 @@ func draw_fighter() -> void:
 		draw_line(Vector2(15,17),Vector2(26,17+sin(clock*7)*1.6),Color("704a38"),2,true)
 	draw_set_transform(Vector2.ZERO)
 	begin_torso_draw()
-	draw_texture_rect(textures.jacket if dressed else textures.torso,Rect2(-36,-125,72,141),false,accent.lightened(.13) if dressed else skin_tint)
+	draw_jacket(textures.jacket,accent.lightened(.13))
 	if not dressed:
 		draw_texture_rect(textures.shorts,Rect2(-45,-12,90,67),false,Color(0.5,0.5,0.53))
 	draw_film_torso()
@@ -506,8 +513,8 @@ func draw_arm(i: int) -> void:
 	if has_accessory(52):draw_arm_ink(to_facing(pts[0]),to_facing(pts[1]),"boyka")
 	draw_set_transform(to_facing(pts[2]),fist_angle(pts),Vector2(facing,1))
 	draw_texture_rect(textures.fist,Rect2(-14,-7,32,34),false,depth_tint(skin_tint))
-	draw_wrist_accessory()
-	draw_extra_wrist()
+	draw_wrist_accessory(i)
+	draw_extra_wrist(i)
 	if seated and i == 1 and sin(clock*1.65)>0.4:
 		draw_circle(Vector2(12,-7),2.3,Color("d9c5a2"))
 	draw_set_transform(Vector2.ZERO)
@@ -646,9 +653,9 @@ func draw_style_arm(i:int,look:Dictionary) -> void:
 	var tint:Color=(Color("656b68") if kind=="work" else Color(look.top))
 	shoulder_cap(pts,tint.lightened(.12) if clothed else skin_tint,"sleeve" if clothed else "upperarm")
 	if clothed:
-		cloth_segment(to_facing(pts[0]),to_facing(pts[1]),32,tint,Color(look.trim) if kind=="dragon" else Color.TRANSPARENT,"sleeve")
+		cloth_segment(to_facing(pts[0]),to_facing(pts[1]),32,tint,Color(look.trim) if kind=="dragon" or costume>=7 else Color.TRANSPARENT,"sleeve")
 		
-		cloth_segment(to_facing(pts[1]),to_facing(pts[2]),26,tint,Color(look.trim) if kind=="dragon" else Color.TRANSPARENT,"wrist")
+		cloth_segment(to_facing(pts[1]),to_facing(pts[2]),26,tint,Color(look.trim) if kind=="dragon" or costume>=7 else Color.TRANSPARENT,"wrist")
 	else:
 		bone(textures.upperarm,to_facing(pts[0]),to_facing(pts[1]),32,ARM_A,skin_tint)
 		joint_cap(to_facing(pts[1]),11,Color("cd936f")*skin_tint)
@@ -664,18 +671,18 @@ func draw_style_arm(i:int,look:Dictionary) -> void:
 	if has_accessory(52):draw_arm_ink(to_facing(pts[0]),to_facing(pts[1]),"boyka")
 	draw_set_transform(to_facing(pts[2]),fist_angle(pts),Vector2(facing,1))
 	if metal_arm:
-		draw_style_box(colored_box(Color("9eb7b9"),4),Rect2(-14,-17,30,31))
+		draw_texture_rect(Dress.props[8],Rect2(-15,-7,33,35),false)
 		for y in [-8,0,8]:draw_line(Vector2(-10,y),Vector2(12,y),Color("3a575f"),3,true)
 	elif look.get("gloves",false) and not kind in ["boxing","savate","shorts","thai","sambo"]:
-		draw_style_box(colored_box(Color(look.trim),6),Rect2(-19,-20,42,39))
+		draw_texture_rect(textures.fist,Rect2(-16,-9,36,39),false,Color(look.trim))
 		draw_line(Vector2(-14,9),Vector2(14,9),Color(look.pants),7,true)
 	elif style_id in [15,17] and (current_move.is_empty() or current_move.get("kind","") in ["palm","parry","clinch","wristthrow"]):
 		draw_style_box(colored_box(Color("ce9875")*skin_tint,5),Rect2(-10,-14,23,28))
 		for finger in 3:draw_line(Vector2(0+finger*4,-10),Vector2(0+finger*4,-23),Color("ce9875")*skin_tint,3,true)
 	else:
 		draw_texture_rect(textures.fist,Rect2(-14,-7,32,34),false,depth_tint(skin_tint))
-	draw_wrist_accessory()
-	draw_extra_wrist()
+	draw_wrist_accessory(i)
+	draw_extra_wrist(i)
 	if is_police and i==1:
 		var swing:float=sin(clampf(move_elapsed/maxf(.1,move_duration),0,1)*PI) if not current_move.is_empty() else 0
 		var tip:=Vector2(0,-69).rotated(-.35+swing*2.0)
@@ -712,11 +719,23 @@ func draw_head_accessory() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-32,-22),Vector2(-27,-43),Vector2(18,-43),Vector2(32,-24)]),Color("a73535") if has_accessory(10) else Color("1d283b"))
 		draw_line(Vector2(-30,-23),Vector2(44,-23),Color("263449"),8,true)
 
-func draw_wrist_accessory() -> void:
-	if has_any_accessory([7,9,12]):
-		var color:=Color("d4af51") if has_accessory(7) else (Color("e4e0d4") if has_accessory(9) else Color("315aa0"))
-		draw_line(Vector2(-13,9),Vector2(13,9),color,9,true)
-		if has_accessory(7): draw_circle(Vector2(4,8),6,Color("ece0b9"))
+func draw_wrist_accessory(i:int)->void:
+	if i==0:return
+	var watch:=equipped_in(55,56)
+	if watch>=0 or has_any_accessory([7,40]):
+		var metal:=Color("#d7af65") if has_accessory(7) else Color("#b4c6cb")
+		var leather:=watch==55
+		draw_line(Vector2(-10,-13),Vector2(10,-13),Color("#5d3f30") if leather else metal.darkened(.35),7,true)
+		draw_circle(Vector2(1,-13),5.8,metal,true,-1,true)
+		draw_circle(Vector2(1,-13),4.4,Color("#242a30"),true,-1,true)
+		draw_line(Vector2(1,-16),Vector2(1,-13),Color.IVORY,1,true)
+		draw_line(Vector2(1,-13),Vector2(4,-12),Color.IVORY,1,true)
+	elif has_any_accessory([9,12,38,39,63,64,66,67]):
+		var id:=accessory
+		for item in accessories:
+			if int(item) in [9,12,38,39,63,64,66,67]:id=int(item)
+		var tint:Color={9:Color.IVORY,12:Color.STEEL_BLUE,38:Color.INDIAN_RED,39:Color.SADDLE_BROWN,63:Color.SIENNA,64:Color.PERU,66:Color.MEDIUM_PURPLE,67:Color.SEA_GREEN}.get(id,Color.GRAY)
+		for n in 3:draw_line(Vector2(-10,-16+n*3),Vector2(9,-16+n*3),tint.lightened(.15 if n==1 else 0),3,true)
 
 func draw_style_costume() -> void:
 	var look:Dictionary=Looks.POLICE if is_police else (Looks.character_look(hero_id,costume) if hero_id>=11 else Looks.look(hero_id,costume))
@@ -724,7 +743,7 @@ func draw_style_costume() -> void:
 	var top:=Color(look.top)
 	var pants:=Color(look.pants)
 	var trim:=Color(look.trim)
-	var shorts:bool=false
+	var shorts:bool=kind in ["shorts","thai","boxing","sambo"]
 	var boots:bool=kind in ["boxing","savate","vest","track","police","swat","work","overalls","coat","drunk","telnyashka"]
 	for i in range(2):
 		if kick_clock<=0.0 or i!=kick_side:draw_costume_leg(i,look)
@@ -752,23 +771,25 @@ func draw_style_costume() -> void:
 		draw_texture_rect(textures.torso,Rect2(-34,-121,68,135),false,skin_tint)
 	if kind not in ["shorts","thai","boxing","capoeira"]:
 		
-		draw_texture_rect(textures.gi if kind in ["gi","sambo","dobok","kungfugi","hakama"] else textures.jacket,Rect2(-36,-126,74,145),false,top.lightened(.12))
+		if costume>=7:
+			draw_texture_rect(Dress.jackets[(costume-7)%10],Rect2(-38,-124,77,137),false,Color.WHITE if costume<17 else top.lightened(.4))
+		else:draw_jacket(textures.gi if kind in ["gi","sambo","dobok","kungfugi","hakama"] else textures.jacket,top.lightened(.12))
 		
 		if kind in ["gi","sambo","dobok","kungfugi","hakama"]:
 			draw_colored_polygon(PackedVector2Array([Vector2(-17,-123),Vector2(12,-121),Vector2(3,-76)]),Color("cb9472")*skin_tint)
 			draw_line(Vector2(-19,-122),Vector2(27,-24),trim,7,true)
 			draw_line(Vector2(14,-121),Vector2(-6,-77),trim,7,true)
 			draw_line(Vector2(-34,-15),Vector2(32,-15),Color("22242a"),12,true)
-			draw_line(Vector2(4,-15),Vector2(18,32),Color("22242a"),10,true)
-			draw_line(Vector2(7,-15),Vector2(-2,28),Color("30323a"),9,true)
+			draw_line(Vector2(4,-15),Vector2(15,16),Color("22242a"),10,true)
+			draw_line(Vector2(7,-15),Vector2(-1,13),Color("30323a"),9,true)
 		elif kind=="vest":
 			draw_colored_polygon(PackedVector2Array([Vector2(-16,-123),Vector2(11,-122),Vector2(20,9),Vector2(-11,9)]),Color("bc866a")*skin_tint)
 			for y in 3: draw_circle(Vector2(26,-65+y*21),3,trim)
-		elif kind not in ["tank","dragon","changshan","blazer","walker","leather"]:
+		elif costume<7 and kind not in ["tank","dragon","changshan","blazer","walker","leather"]:
 			draw_line(Vector2(1,-116),Vector2(1,9),trim,3,true)
 			draw_line(Vector2(-29,-95),Vector2(25,-95),trim,7,true)
 	else:
-		draw_style_box(colored_box(pants),Rect2(-39,-7,78,35))
+		draw_hem(pants,25,36)
 		draw_line(Vector2(-37,-4),Vector2(37,-4),trim,10,true)
 		draw_line(Vector2(-10,6),Vector2(-15,19),trim,2,true)
 		draw_line(Vector2(-10,6),Vector2(-4,19),trim,2,true)
@@ -798,8 +819,8 @@ func draw_style_costume() -> void:
 		draw_line(Vector2(-18,-119),Vector2(-5,-43),Color("74786f"),6,true)
 		draw_line(Vector2(19,-117),Vector2(6,-43),Color("74786f"),6,true)
 	if kind=="hakama":
-		draw_colored_polygon(PackedVector2Array([Vector2(-35,-4),Vector2(34,-4),Vector2(60,103),Vector2(-49,103)]),pants)
-		for x in [-26,-9,9,25]:draw_line(Vector2(x,-1),Vector2(x*1.5,98),pants.lightened(.15),2,true)
+		draw_hem(pants,96,44)
+		for x in [-26,-9,9,25]:draw_line(Vector2(x,-1),Vector2(x*1.4,86),pants.lightened(.15),2,true)
 	if is_police or kind=="police":
 		draw_line(Vector2(-35,-104),Vector2(-20,-107),Color("b53736"),7,true)
 		draw_line(Vector2(22,-107),Vector2(37,-101),Color("b53736"),7,true)
@@ -807,12 +828,12 @@ func draw_style_costume() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(20,-81),Vector2(31,-81),Vector2(31,-67),Vector2(25,-61),Vector2(20,-67)]),Color("d5b66c"))
 	if kind=="work":
 		for x in [-23,34]:draw_line(Vector2(x,-100),Vector2(x,7),Color("d3d7cd"),9,true)
-		draw_line(Vector2(-34,-35),Vector2(55,-35),Color("e4e6da"),9,true)
+		draw_line(Vector2(-34,-35),Vector2(33,-35),Color("e4e6da"),9,true)
 	if kind=="overalls":
 		draw_style_box(colored_box(top.darkened(.18)),Rect2(-19,-78,43,67))
 		for x in [-20,20]:draw_line(Vector2(x,-111),Vector2(x,-54),trim,6,true)
 	if kind=="coat":
-		draw_colored_polygon(PackedVector2Array([Vector2(-39,-18),Vector2(43,-18),Vector2(57,77),Vector2(-42,77)]),top)
+		draw_hem(top,68,42)
 		for y in [-65,-35,-5,26]:draw_circle(Vector2(13,y),3,trim)
 	if kind=="telnyashka":
 		for y in range(-99,4,13):draw_line(Vector2(-31,y),Vector2(30,y),Color("31527b"),6,true)
@@ -886,6 +907,16 @@ func equipped_in(first:int,last:int) -> int:
 	return -1
 
 func draw_extra_head() -> void:
+	if has_any_accessory([59,60]):
+		var rim:=Color("#ab7955") if has_accessory(60) else Color("#42464c")
+		draw_line(Vector2(-19,-9),Vector2(8,-9),rim,3,true)
+		for x in [11,25]:
+			draw_circle(Vector2(x,-8),8,rim,true,-1,true)
+			draw_circle(Vector2(x,-8),6.4,Color("#28343a"),true,-1,true)
+	if has_any_accessory([61,62]):
+		var cap:=Color("#753951") if has_accessory(61) else Color("#4b627e")
+		draw_arc(Vector2(-1,-22),23,PI,TAU,24,cap,16,true)
+		draw_line(Vector2(-23,-25),Vector2(37,-21),cap.lightened(.12),6,true)
 	if hero_id==42 and costume in [5,6]:
 		var prop:Texture2D=preload("res://assets/district/helmet.png") if costume==5 else preload("res://assets/district/wolf.png")
 		draw_texture_rect(prop,Rect2(-36,-51,77,58 if costume==5 else 85),false)
@@ -922,6 +953,14 @@ func draw_extra_head() -> void:
 		draw_line(Vector2(-25,-13),Vector2(-4,-11),rim,3,true)
 
 func draw_extra_torso() -> void:
+	if has_any_accessory([53,54]):
+		var hue:=Color("#cba25c") if has_accessory(53) else Color("#bfcbd1")
+		for i in 19:
+			var a:=.15+i*.155
+			draw_arc(Vector2(cos(a)*24,-108+sin(a)*34),2.7,0,TAU,8,hue,1.8,true)
+	if has_accessory(65):
+		draw_line(Vector2(-32,-1),Vector2(33,0),Color("#473426"),7,true)
+		draw_arc(Vector2(5,-1),6,0,TAU,18,Color("#d8be87"),2.5,true)
 	if has_accessory(45):
 		draw_texture_rect(textures.jacket,Rect2(-36,-126,74,144),false,Color("#922449"))
 	if has_any_accessory([47,48]) or hero_id==46:
@@ -1008,24 +1047,27 @@ func draw_extra_legs(p0:Vector2,p1:Vector2,p2:Vector2) -> void:
 			for line_ in 3:draw_line(Vector2(-15,y+4+line_*7),Vector2(15,y+4+line_*7),color.darkened(.25),2,true)
 		draw_set_transform(Vector2.ZERO)
 
-func draw_extra_wrist() -> void:
-	if has_accessory(49) or hero_id==46:
+func draw_extra_wrist(i:int)->void:
+	if has_accessory(37):draw_texture_rect(textures.fist,Rect2(-15,-8,34,36),false,Color("#353239"))
+	if has_any_accessory([49,57,58]) or hero_id==46:
 		draw_arc(Vector2(3,12),4,0,TAU,10,Color("#e8c46b"),2,true)
-		draw_circle(Vector2(5,12),2,Color("#dca46b"))
-	var item:=equipped_in(37,40)
-	if item<0:return
-	var color:Color=[Color("182632"),Color("a32f38"),Color("624b36"),Color("b7c4c9")][item-37]
-	draw_style_box(colored_box(color,4),Rect2(-12,-9,25,28 if item==37 else 17))
-	if item==37:
-		for x in [-8,0,8]:draw_line(Vector2(x,8),Vector2(x,17),Color("4b5d67"),2,true)
-	elif item==38:
-		for y in [-6,0,6]:draw_line(Vector2(-11,y),Vector2(12,y),Color("d38680"),2,true)
-	elif item==39:
-		for x in [-6,3]:draw_circle(Vector2(x,-1),2,Color("c3ad74"))
-	else:
-		draw_circle(Vector2(0,0),8,Color("e1e2d2"))
-		draw_line(Vector2.ZERO,Vector2(0,-5),Color("263642"),2,true)
-		draw_line(Vector2.ZERO,Vector2(4,2),Color("263642"),2,true)
+		draw_circle(Vector2(5,12),2,Color("#19171e") if has_accessory(57) else Color("#dca46b"))
+	var item:=equipped_in(68,76)
+	if i==0 or item<0:return
+	var rect:Rect2=[Rect2(-14,3,62,24),Rect2(-25,-67,48,82),Rect2(-18,-17,40,50),Rect2(-36,-42,74,79),Rect2(-14,-58,29,68),Rect2(-15,0,64,30),Rect2(-16,-44,33,49),Rect2(-7,3,99,16),Rect2(-19,-14,42,50)][item-68]
+	draw_texture_rect(Dress.props[item-68],rect,false)
+
+func draw_jacket(tex:Texture2D,tint:Color)->void:
+	var uv:=PackedVector2Array([Vector2(.05,0),Vector2(.95,0),Vector2(1,.65),Vector2(.98,.82),Vector2(.95,.93),Vector2(.86,.96),Vector2(.65,.98),Vector2(.43,.975),Vector2(.21,.97),Vector2(.08,.945),Vector2(.03,.90),Vector2(0,.64)])
+	var points:=PackedVector2Array()
+	for v in uv:points.append(Vector2(-36,-125)+v*Vector2(74,141))
+	draw_polygon(points,PackedColorArray([tint]),uv,tex)
+
+func draw_hem(tint:Color,length:float,width:float)->void:
+	var uv:=PackedVector2Array([Vector2(.10,0),Vector2(.89,0),Vector2(.94,.28),Vector2(1,.86),Vector2(.96,.92),Vector2(.77,.99),Vector2(.56,.96),Vector2(.49,.90),Vector2(.41,.98),Vector2(.22,1),Vector2(.06,.94),Vector2(0,.86),Vector2(.06,.30)])
+	var points:=PackedVector2Array()
+	for v in uv:points.append(Vector2((v.x-.5)*width*2,-9+v.y*length))
+	draw_polygon(points,PackedColorArray([tint.lightened(.18)]),uv,textures.pant)
 
 func film_look() -> Dictionary:
 	if hero_id>=11:return Looks.character_look(hero_id,costume)
@@ -1161,7 +1203,7 @@ func draw_costume_leg(i:int,look:Dictionary) -> void:
 	var kind:String=look.kind
 	var pants:=Color(look.pants)
 	var trim:=Color(look.trim)
-	var shorts:bool=false
+	var shorts:bool=kind in ["shorts","thai","boxing","sambo"]
 	var boots:bool=kind in ["boxing","savate","vest","track","police","swat","work","overalls","coat","drunk","telnyashka"]
 	render_far = i == 0
 	var pts:=leg_points(i)

@@ -147,6 +147,7 @@ func _draw() -> void:
 		"highlight":highlight_screen()
 		"roster": roster()
 		"shop": shop()
+		"market":market_screen()
 		"wardrobe": wardrobe()
 		"upgrades": upgrades()
 		"training": training()
@@ -295,6 +296,14 @@ func roster_next() -> void:
 	roster_page=(roster_page+1)%9
 
 func shop() -> void:
+	var now:Dictionary=game.data.trading_clock.call()
+	if not Data.Trade.open(now,false):
+		draw_rect(game.screen_bounds,Color("#14202a"))
+		header("ЛАРЁК ЗАКРЫТ")
+		text("Работаем с 07:00 до 22:00",Vector2(640,315),32,GOLD,true,true)
+		text(Data.Trade.countdown(now,false),Vector2(640,380),24,PAPER,false,true)
+		back_button()
+		return
 	draw_rect(Rect2(0,0,852,720),Color(.035,.055,.065,.95))
 	draw_rect(Rect2(852,0,428,720),Color(.035,.055,.065,.24))
 	header("ЛАРЁК  /  ПОКУПКИ ЗА ИГРОВЫЕ ТУГРИКИ")
@@ -354,23 +363,48 @@ func seed_style() -> StyleBoxFlat:
 	s.set_corner_radius_all(4)
 	return s
 
+func market_screen()->void:
+	var now:Dictionary=game.data.trading_clock.call()
+	draw_rect(game.screen_bounds,Color("#1d2024"))
+	header("ЧЁРНЫЙ РЫНОК · ВТОРНИК И ПЯТНИЦА")
+	if not Data.Trade.open(now,true):
+		text("Сегодня рынок закрыт",Vector2(640,310),32,GOLD,true,true)
+		text(Data.Trade.countdown(now,true),Vector2(640,375),24,PAPER,false,true)
+	else:
+		selected_name()
+		var stock:Array=Data.Trade.stock(now)
+		for n in stock.size():
+			var item:Array=stock[n]
+			var id:int=item[1]
+			var outfit:bool=item[0]=="outfit"
+			var owned:bool=id in game.data.fighters[game.active_selected]["owned_outfits" if outfit else "owned_accessories"]
+			var label:String=Data.Looks.look(game.active_selected,id).name if outfit else Data.Looks.ACCESSORIES[id]
+			text(label,Vector2(95,207+n*76),22,PAPER)
+			var price:=Data.Looks.price(item[0],id,game.active_selected)*3/4
+			button(Rect2(758,170+n*76,370,56),"НАДЕТЬ" if owned else "КУПИТЬ · %d ТГР"%price,Callable(game,"market_purchase").bind(item[0],id),true)
+	back_button()
+
 func wardrobe() -> void:
 	draw_rect(Rect2(0,0,852,720),Color(.035,.055,.065,.97))
 	header("ШМОТ  /  КОСТЮМЫ И АКСЕССУАРЫ")
 	selected_name()
-	text("КОСТЮМЫ ПО СТИЛЮ" if clothes_page==1 else "ДВОРОВЫЕ КОСТЮМЫ",Vector2(32,143),20,GOLD,true)
-	button(Rect2(535,117,286,40),"СТИЛЬ  →" if clothes_page==0 else "←  ПОВСЕДНЕВНЫЕ",Callable(game,"wardrobe_page").bind(1))
+	text("СПОРТ 90-х" if clothes_page>=2 else ("КОСТЮМЫ ПО СТИЛЮ" if clothes_page==1 else "ДВОРОВЫЕ КОСТЮМЫ"),Vector2(32,143),20,GOLD,true)
+	button(Rect2(295,117,228,40),"ЧЁРНЫЙ РЫНОК",Callable(game,"open_screen").bind("market"))
+	button(Rect2(535,117,286,40),["СТИЛЬ →","СПОРТ 90-х →","СПОРТ 2/3 →","СПОРТ 3/3 →","ПОВСЕДНЕВНЫЕ →"][clothes_page],Callable(game,"wardrobe_page").bind(1))
 	var id:int=game.active_selected
 	var count:=3 if clothes_page==1 else 4
 	for n in count:
-		var i:int=n+4 if clothes_page==1 else n
+		var i:int=7+(clothes_page-2)*4+n if clothes_page>=2 else (n+4 if clothes_page==1 else n)
+		if i>=17 and i not in game.data.fighters[id].owned_outfits:continue
 		var w:=252 if clothes_page==1 else 187
 		var x:=31+n*(270 if clothes_page==1 else 205)
 		box(Rect2(x,174,w,181),Color("1c2a2f"),GOLD if game.data.fighters[id].outfit==i else Color("3e4e48"))
 		var label:String=["СВОЙ КОСТЮМ","ЛЕСНОЙ","СИРЕНЕВЫЙ","ПЕСОЧНЫЙ"][i] if i<4 else Data.Looks.look(id,i).name
 		var label_lines:=wrap_words(label,w-24,18)
 		for line_index in mini(label_lines.size(),2): text(label_lines[line_index],Vector2(x+12,204+line_index*23),14,PAPER,true)
-		if id in [42,43,44] and (i==0 or i>=4):
+		if i>=7:
+			draw_texture_rect(preload("res://scripts/dress_art.gd").jackets[(i-7)%10],Rect2(x+w/2-31,217,62,76),false)
+		elif id in [42,43,44] and (i==0 or i>=4):
 			var key:=4000+id*10+i
 			if not shirt_cache.has(key):shirt_cache[key]=load("res://assets/district/suit%d_%d.webp"%[id,i-3 if i>=4 else 0])
 			draw_texture_rect(shirt_cache[key],Rect2(x+w/2-32,212,64,83),false)
@@ -390,8 +424,8 @@ func wardrobe() -> void:
 			
 		var owned:bool=i in game.data.fighters[id].owned_outfits
 		button(Rect2(x+10,298,w-20,44),"НАДЕТЬ" if owned else "%d ТГР" % Data.Looks.price("outfit",i,id),Callable(game,"buy_clothes").bind("outfit",i),not owned)
-	for group in 5:
-		button(Rect2(31+group*160,366,151,39),Data.Looks.CATEGORIES[group],Callable(game,"accessory_category").bind(group),accessory_category==group)
+	for group in 6:
+		button(Rect2(31+group*133,366,127,39),Data.Looks.CATEGORIES[group],Callable(game,"accessory_category").bind(group),accessory_category==group)
 	var items:Array=Data.Looks.category_items(accessory_category)
 	var pages:int=maxi(1,ceili(items.size()/4.0))
 	for n in 4:

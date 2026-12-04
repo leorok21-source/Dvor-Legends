@@ -1,0 +1,21 @@
+extends RefCounted
+const props=[preload("res://art/wardrobe/combat0.webp"),
+preload("res://art/wardrobe/combat1.webp"),
+preload("res://art/wardrobe/combat2.webp"),
+preload("res://art/wardrobe/combat3.webp"),
+preload("res://art/wardrobe/combat4.webp"),
+preload("res://art/wardrobe/combat5.webp"),
+preload("res://art/wardrobe/combat6.webp"),
+preload("res://art/wardrobe/combat7.webp"),
+preload("res://art/wardrobe/combat8.webp"),
+preload("res://art/wardrobe/combat9.webp")]
+const jackets=[preload("res://art/wardrobe/jackets0.webp"),
+preload("res://art/wardrobe/jackets1.webp"),
+preload("res://art/wardrobe/jackets2.webp"),
+preload("res://art/wardrobe/jackets3.webp"),
+preload("res://art/wardrobe/jackets4.webp"),
+preload("res://art/wardrobe/jackets5.webp"),
+preload("res://art/wardrobe/jackets6.webp"),
+preload("res://art/wardrobe/jackets7.webp"),
+preload("res://art/wardrobe/jackets8.webp"),
+preload("res://art/wardrobe/jackets9.webp")]

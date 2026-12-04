@@ -92,6 +92,13 @@ func run():
 		if id==31:await snapshot("alkash")
 		if id==33:
 			await snapshot("cinema")
+			for k in 10:
+				g.a.costume=7+k
+				g.a.accessories=[68+k,55]
+				g.a.queue_redraw()
+				await snapshot("wardrobe%d"%k)
+			g.a.costume=0
+			g.a.accessories=[]
 			g.a.start_move({"name":"Прямой","kind":"cross","duration":.65,"power":1,"cost":0,"hand":1})
 			for i in 30:g.a.step(.01)
 			await snapshot("collar",Rect2i(350,102,332,282))

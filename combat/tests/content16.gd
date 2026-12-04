@@ -29,6 +29,7 @@ func run():
 	d.load_game()
 	check(d.coins==30000 and 3 in d.fighters[0].owned_outfits and d.team==[0,9,10] and d.is_open(42) and not d.is_open(46),"old save")
 	d.team=[42,43,44]
+	d.trading_clock=func():return {"hour":12}
 	d.buy_pies(5)
 	d.eat_pies(d.team)
 	d.eat_pies([42])
