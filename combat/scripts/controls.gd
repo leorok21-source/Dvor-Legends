@@ -16,6 +16,7 @@ func load_preferences() -> void:
 	first = settings.load(FILE) != OK
 
 func option(key:String, fallback:Variant) -> Variant:
+	if key=="brutal":return false
 	return settings.get_value("input",key,fallback)
 
 func change(key:String,value:Variant) -> void:
