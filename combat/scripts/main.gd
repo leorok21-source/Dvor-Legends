@@ -110,26 +110,10 @@ func start_finisher() -> void:
 	winner.walk=0
 	winner.current_move={}
 	winner.stunned=0
-	if controls.option("brutal",false) and winner.hero_id in preload("res://scripts/cinematic_finish.gd").CUSTOM:
-		cinematic=preload("res://scripts/cinematic_finish.gd").new()
-		cinematic.game=self
-		add_child(cinematic)
-		cinematic.begin(winner,target)
-		return
 	fin_moves=Finishers.moves(winner.hero_id)
 	if encore:
 		var extra=Specials.variant_sequence(winner.hero_id,2)
 		fin_moves=extra+fin_moves.slice(-1)
-	if winner.hero_id==29:
-		fin_moves.clear()
-		soul=actor_for(target.hero_id,fin_won)
-		soul.arena_sprite=true
-		soul.costume=target.costume
-		soul.accessory=target.accessory
-		soul.accessories=target.accessories.duplicate()
-		soul.accent=target.accent
-		soul.modulate=Color(.35,1,.78,.62)
-		soul.position=target.position
 	play_sound("whoosh")
 
 func tick_finisher(dt:float) -> void:
@@ -176,7 +160,7 @@ func tick_finisher(dt:float) -> void:
 		else:winner.modulate.a=1
 		return
 	if fin_duration==0:
-		arena.finish(target,winner.facing,controls.option("brutal",false) and winner.hero_id!=29)
+		arena.finish(target,winner.facing,false)
 		winner.modulate.a=1
 		target.fall=0
 		target.fall_start_y=target.anchor_y
@@ -246,7 +230,7 @@ func shop_pie(action:int)->void:
 const DistrictLines=preload("res://scripts/district_lines.gd")
 var radio:=AudioStreamPlayer.new()
 var call_wait:=24.0
-var pa_wait:=43.0
+var pa_wait:=7.0
 var ringing:=-1
 var talking:=-1
 var ring_repeat:=0.0
@@ -273,12 +257,14 @@ func district_tick(dt:float)->void:
 			ringing=talking
 			talking=-1
 		return
+	pa_wait-=dt
 	if talking>=0:
 		call_wait-=dt
 		if call_wait<=0:
 			data.finish_call(talking)
 			talking=-1
 			call_wait=rng.randf_range(55,100)
+			handset()
 		return
 	if ringing>=0:
 		ring_repeat-=dt
@@ -292,10 +278,9 @@ func district_tick(dt:float)->void:
 			ringing=rng.randi_range(0,5)
 			ring_repeat=0
 			return
-	pa_wait-=dt
-	if pa_wait<=0 and not radio.playing and not voice_player.playing and data.speaker_volume>0:
+	if pa_wait<=0 and not radio.playing and data.speaker_volume>0:
 		district_audio("pa"+str(rng.randi_range(0,29)),radio,data.speaker_volume*data.effects_volume)
-		pa_wait=rng.randf_range(42,95)
+		pa_wait=rng.randf_range(25,45)
 
 func handset()->void:
 	if ringing>=0:
@@ -310,6 +295,12 @@ func handset()->void:
 		contract_screen=true
 		expedition_route=int(data.offer.route)
 		open_screen("expeditions")
+
+func speaker_play()->void:
+	if talking>=0 or ringing>=0:return
+	if not radio.playing:
+		district_audio("pa"+str(rng.randi_range(0,29)),radio,data.speaker_volume*data.effects_volume)
+		pa_wait=rng.randf_range(25,45)
 
 func speaker_level()->void:
 	data.speaker_volume=fmod(round(data.speaker_volume*4)+1,5)/4
@@ -729,7 +720,7 @@ func begin_battle(is_replay: bool=false,tower:bool=false,city_id:int=-1,solo:boo
 		var remaining:int=int(Data.TOWERS[int(data.tower_run.id)].floors)-int(data.tower_run.floor)
 		if remaining in [0,1]:
 			var boss:=45 if remaining==1 else 46
-			var boss_hp:float=(290+stage*15)*(1.2 if boss==46 else 1.0)
+			var boss_hp:float=(180+stage*9)*(1.15 if boss==46 else 1.0)
 			right_team.assign([{"id":boss,"name":Data.hero_name(boss),"hp":boss_hp,"max":boss_hp,"atk":16+stage*.85,"st":130,"speed":Data.HEROES[boss].speed,"defense":.27,"sp":60.0}])
 	left_slot=first_living(left_team)
 	right_slot=0
@@ -768,9 +759,9 @@ func begin_battle(is_replay: bool=false,tower:bool=false,city_id:int=-1,solo:boo
 func spawn_active(state: Dictionary,enemy: bool,pos: Vector2) -> YardActor:
 	var actor:=actor_for(int(state.id),enemy)
 	actor.arena_sprite=true
-	actor.scale=Vector2.ONE*1.40*(1.3 if actor.hero_id==45 else 1.0)
+	actor.scale=Vector2.ONE*1.40*(1.08 if actor.hero_id==45 else 1.0)
 	actor.position=Vector2(pos.x,362)
-	actor.anchor_y=362-(52 if actor.hero_id==45 else 0)
+	actor.anchor_y=362-(14 if actor.hero_id==45 else 0)
 	actor.position.y=actor.anchor_y
 	actor.health=float(state.hp)
 	actor.real_hp_max=float(state.max)
