@@ -41,6 +41,21 @@ func run()->void:
 			await process_frame
 			await RenderingServer.frame_post_draw
 			check(root.get_texture().get_image().save_png(OS.get_environment("DVOR_SHOTS")+"/crew%d.png"%id)==OK,"capture")
+	# Keep the existing fighter checks and exercise the expanded cosmetic catalogue.
+	check(g.data.Looks.ACCESSORIES.size()==114,"expanded arsenal catalogue")
+	g.dojo_hero=47
+	g.start_dojo()
+	for item in range(78,114):
+		g.a.accessories=[item]
+		g.a.accessory=item
+		for dir in [-1,1]:
+			g.a.facing=dir
+			g.a.queue_redraw()
+			await process_frame
+			check(g.a.has_accessory(item),"equipped cosmetic %d"%item)
+		if "--capture" in OS.get_cmdline_user_args() and item in [78,79,82,91,105]:
+			await RenderingServer.frame_post_draw
+			check(root.get_texture().get_image().save_png(OS.get_environment("DVOR_SHOTS")+"/crew_weapon%d.png"%item)==OK,"weapon capture")
 	g.stop_audio()
 	g.free()
 	print("CREW19 ",failures)
