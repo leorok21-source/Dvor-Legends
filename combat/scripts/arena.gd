@@ -20,7 +20,7 @@ func launch(actor,kind:String,power:float)->void:
 	var speed:float=1200 if kind in ["pistol","service"] else 555 if kind=="star" else (310 if kind=="breath" else 435)
 	var flight_time:=maxf(.1,absf(aim.x-pos.x)/speed)
 	var vertical_speed:float=(aim.y-pos.y)/flight_time
-	shots.append({"pos":pos,"left":shooter_left,"v":actor.facing*speed,"vy":vertical_speed,"kind":kind,"power":power,"life":2.6})
+	shots.append({"pos":pos,"left":shooter_left,"v":actor.facing*speed,"vy":vertical_speed,"kind":kind,"power":power,"rank":int(actor.current_move.get("fx_level",1)),"life":2.6})
 	game.play_sound("shot" if kind in ["service","pistol"] else "whoosh")
 
 func travel(dt:float)->void:
@@ -46,6 +46,7 @@ func travel(dt:float)->void:
 		state.sp=minf(100,state.sp+10)
 		if shot.kind in ["energy","soulfire"]:dissolves.append({"p":shot.pos,"time":0.0})
 		impact(shot.pos,signf(shot.v),false)
+		rank_effect(shot.pos,int(shot.get("rank",1)))
 		game.play_sound("block" if block else "hit")
 		shots.remove_at(index)
 
@@ -82,7 +83,10 @@ func _draw()->void:
 	if not is_instance_valid(game):return
 	var rect=visible_rect()
 	var background:Texture2D=ART
-	if game.battle_kind=="campaign":background=game.yard_texture
+	if game.dojo:
+		if game.dojo_arena==1:background=game.yard_texture
+		elif game.dojo_arena>=2:background=game.city_textures[game.dojo_arena-2]
+	elif game.battle_kind=="campaign":background=game.yard_texture
 	elif game.battle_kind=="tower":background=preload("res://assets/art/tower.svg")
 	elif game.battle_kind=="district":background=game.city_textures[clampi(game.district_id,0,3)]
 	draw_texture_rect(background,rect,false)
@@ -129,3 +133,8 @@ func _draw()->void:
 		draw_texture_rect(arm.lower,Rect2(-14,0,28,57),false,arm.tint)
 		draw_texture_rect(arm.fist,Rect2(-17,47,34,32),false)
 		draw_set_transform(Vector2.ZERO)
+
+func rank_effect(point:Vector2,level:int)->void:
+	if level<5:return
+	var count:=10 if level>=10 else 5
+	for i in count:sparks.append({"p":point,"v":Vector2.from_angle(TAU*i/count)*180,"t":.32,"c":Color.GOLD if level>=10 else Color.SKY_BLUE})

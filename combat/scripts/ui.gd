@@ -48,6 +48,10 @@ func button(rect: Rect2,label: String,action: Callable,primary: bool=false,disab
 func portrait(id: int,pos: Vector2,size: float=52.0,tint: Color=Color.WHITE) -> void:
 	var color:=Color(Data.HEROES[id].color)
 	box(Rect2(pos,Vector2(size,size)),color.darkened(.55),color.darkened(.12),9)
+	if game.mode in ["roster","dojo_setup","yard","growth","towers"]:
+		var rank:int=Data.Dev.RANK[id]
+		draw_rect(Rect2(pos,Vector2(size,size)),Color(Data.Dev.COLORS[rank]),false,3)
+		if rank==4:draw_rect(Rect2(pos+Vector2(3,3),Vector2(size-6,size-6)),GOLD,false,2)
 	if not head_cache.has(id):head_cache[id]=preload("res://scripts/portrait_bank.gd").texture(id)
 	draw_texture_rect(head_cache[id],Rect2(pos+Vector2(size*.12,-size*.02),Vector2(size*.76,size*.95)),false,tint)
 	if int(game.data.fighters[id].accessory)==1:
@@ -91,6 +95,8 @@ func _draw() -> void:
 	for runner in game.mission_runners:
 		if is_instance_valid(runner.actor): runner.actor.visible=game.mode=="expeditions" and game.loot_report.is_empty() and game.modal.is_empty() and game.journal_report.is_empty()
 	match game.mode:
+		"growth":growth_screen()
+		"dojo_setup":dojo_setup()
 		"controls":control_settings()
 		"layout":
 			draw_rect(game.screen_bounds,Color("#14222a"))
@@ -285,6 +291,7 @@ func roster() -> void:
 		text("Найм за тугрики, без требования уровня." if Data.HEROES[id].get("paid_only",false) else "Бесплатно на ур. %d или раньше за тугрики." % Data.HEROES[id].unlock,Vector2(34,500),14,GOLD)
 		button(Rect2(905,475,342,48),"НАНЯТЬ · %d ТГР" % Data.HEROES[id].hire,Callable(game,"recruit_selected"),true)
 	else:text("Выбери бойца, затем место в тройке:",Vector2(34,513),15,GOLD)
+	button(Rect2(32,550,287,71),"СПЕЦПРИЁМЫ",func():game.mode="growth")
 	for slot in 3:
 		var rect:=Rect2(342+slot*235,550,220,71)
 		team_card(game.data.team[slot],rect,game.selected_slot==slot)
@@ -372,6 +379,8 @@ func market_screen()->void:
 		text(Data.Trade.countdown(now,true),Vector2(640,375),24,PAPER,false,true)
 	else:
 		selected_name()
+		var hero:int=game.active_selected
+		button(Rect2(310,578,825,48),Data.Dev.ITEM[hero]+(" · В коллекции" if game.data.fighters[hero].personal else " · 900 ТГР"),func():game.toast(game.data.personal_item(hero,true)),true,game.data.fighters[hero].personal)
 		var stock:Array=Data.Trade.stock(now)
 		for n in stock.size():
 			var item:Array=stock[n]
@@ -480,7 +489,14 @@ func battle() -> void:
 		text(state.name,Vector2(x,40),23,PAPER,true)
 		bar(Rect2(x,51,484,20),who.health,state.max,Color("#69a353"))
 		bar(Rect2(x,77,484,6),state.sp,100,GOLD)
-	text("%02d"%ceili(game.remaining_time()),Vector2(640,70),40,GOLD,true,true)
+	text("∞" if game.dojo else "%02d"%ceili(game.remaining_time()),Vector2(640,70),40,GOLD,true,true)
+	if game.dojo:
+		for n in 3:button(Rect2(35+n*165,100,154,45),"Приём "+str(n+1),Callable(game,"dojo_special").bind(n))
+		button(Rect2(540,100,200,45),"Добивалити",Callable(game,"dojo_finish"))
+		button(Rect2(750,100,215,45),"Сброс позиций",Callable(game,"start_dojo"))
+		button(Rect2(975,100,205,45),"Выйти",Callable(game,"exit_dojo"))
+		if game.controls.manual:draw_controls()
+		return
 	button(Rect2(1205,97,52,44),"Ⅱ",Callable(game,"pause_battle"))
 	for slot in game.left_team.size():
 		var mate=game.left_team[slot]
@@ -610,9 +626,9 @@ func audio_settings() -> void:
 			var amount:float=float(i)/4
 			button(Rect2(52+i*221,y+29,199,58),"%d%%" % int(amount*100),Callable(game,"set_volume").bind(kind,amount),absf(value-amount)<.13)
 	button(Rect2(52,391,450,54),"ГОЛОС: ВКЛ" if game.data.voices_enabled else "ГОЛОС: ВЫКЛ",Callable(game,"toggle_voices"))
-	button(Rect2(530,391,450,54),"ЗВУК: ВКЛ" if game.data.sound else "ЗВУК: ВЫКЛ",Callable(game,"toggle_sound"))
-	button(Rect2(52,477,450,66),"ОБЫЧНЫЙ ТЕКСТ",Callable(game,"set_text_mode").bind(false),not game.data.adult_text)
-	button(Rect2(530,477,450,66),"ТЕКСТ 18+",Callable(game,"set_text_mode").bind(true),game.data.adult_text)
+	button(Rect2(530,391,450,54),"ЭФФЕКТЫ: ВКЛ" if game.data.sound else "ЭФФЕКТЫ: ВЫКЛ",Callable(game,"toggle_sound"))
+	button(Rect2(52,477,450,66),"ОБЫЧНЫЕ РЕПЛИКИ",Callable(game,"set_text_mode").bind(false),not game.data.adult_text)
+	button(Rect2(530,477,450,66),"РЕПЛИКИ 18+",Callable(game,"set_text_mode").bind(true),game.data.adult_text)
 	button(Rect2(994,391,240,58),"РУПОР %d%%"%int(game.data.speaker_volume*100),Callable(game,"speaker_level"))
 	button(Rect2(52,595,450,47),"BATTERY SAVER: ВКЛ" if game.data.battery_saver else "BATTERY SAVER: ВЫКЛ",Callable(game,"toggle_battery_saver"),game.data.battery_saver)
 	button(Rect2(530,595,450,47),"ПОВТОРЫ: ВКЛ" if game.data.highlights_enabled else "ПОВТОРЫ: ВЫКЛ",Callable(game,"toggle_highlights"),game.data.highlights_enabled)
@@ -665,6 +681,7 @@ func mode_hub() -> void:
 		var captions:=wrap_words(cards[i][1],230,16)
 		for row in mini(captions.size(),2):text(captions[row],Vector2(x+15,y+84+row*22),12,MUTED)
 		button(Rect2(x+15,y+128,258,55),"ОТКРЫТЬ",Callable(game,"open_screen").bind(cards[i][2]) if cards[i][2]!="replay" else Callable(game,"begin_battle").bind(true),true)
+	button(Rect2(330,607,365,69),"ТРЕНИРОВОЧНАЯ ПЛОЩАДКА",func():game.mode="dojo_setup")
 	button(Rect2(711,607,535,69),"ТУРНИР   /   БОЙ ЗА ПОЯС",Callable(game,"open_screen").bind("league"),true)
 	back_button()
 
@@ -840,6 +857,7 @@ func loot_text(loot:Dictionary) -> String:
 		var count:int=int(loot.get(pair[0],0))
 		if count>0: parts.append("%s ×%d" % [pair[1],count])
 	if int(loot.get("costume",0))>0: parts.append("костюм бойцу")
+	if loot.has("personal"):parts.append(str(loot.personal))
 	if loot.has("accessory"):parts.append(Data.Looks.ACCESSORIES[int(loot.accessory)])
 	return "пока осматривается" if parts.is_empty() else ", ".join(parts)
 
@@ -1422,3 +1440,50 @@ func roulette_table()->void:
 	if state.get("phase")=="done":text("Выпало %d · Выплата %d ТГР"%[number,state.payout],Vector2(840,550),21,GOLD,true,true)
 	casino_bets()
 	button(Rect2(830,643,390,52),"КРУТИТЬ",Callable(game,"casino_action").bind("roulette"),true,spinning)
+
+func growth_screen()->void:
+	draw_rect(game.screen_bounds,Color("#152128"))
+	var id:int=game.active_selected
+	var fighter:Dictionary=game.data.fighters[id]
+	header("СПЕЦПРИЁМЫ · "+Data.hero_name(id))
+	portrait(id,Vector2(45,115),72)
+	text(Data.Dev.TITLES[Data.Dev.RANK[id]],Vector2(145,162),23,Color(Data.Dev.COLORS[Data.Dev.RANK[id]]))
+	for n in 3:
+		var level:int=fighter.levels[n]
+		var power:=0.0
+		for step in game.Specials.variant_sequence(id,n):power+=step.power
+		var y:=210+n*100
+		text(game.Specials.VARIANTS[id][n].name,Vector2(40,y+22),20,PAPER,true)
+		text("Ур. %d/%d   ·   Базовый урон %.1f"%[level,Data.Dev.CAP,power*game.data.attack(id)*Data.Dev.factor(level)],Vector2(40,y+54),18,MUTED)
+		button(Rect2(595,y,316,58),"МАКСИМУМ" if level==Data.Dev.CAP else "УЛУЧШИТЬ · %d ТГР"%Data.Dev.cost(level),Callable(self,"upgrade_selected").bind(id,n),true,level==Data.Dev.CAP or not game.data.is_open(id))
+		button(Rect2(930,y,300,58),"ДЕМОНСТРАЦИЯ",Callable(self,"demo_selected").bind(id,n))
+	text(Data.Dev.ITEM[id]+"  ·  +3% атаки",Vector2(45,555),22,GOLD)
+	button(Rect2(700,515,530,60),("Снять" if fighter.wear else "Надеть") if fighter.personal else "Вылазка бойца или чёрный рынок",Callable(self,"wear_personal").bind(id),false,not fighter.personal)
+	button(Rect2(45,625,280,55),"К БОЙЦАМ",func():game.mode="roster")
+
+func demo_selected(id:int,n:int)->void:
+	game.dojo_hero=id
+	game.start_dojo(n)
+func wear_personal(id:int)->void:game.toast(game.data.personal_item(id,false))
+func upgrade_selected(id:int,n:int)->void:game.toast(game.data.upgrade_move(id,n))
+
+func dojo_setup()->void:
+	draw_rect(game.screen_bounds,Color("#162329"))
+	header("ТРЕНИРОВОЧНАЯ ПЛОЩАДКА")
+	for side in 2:
+		var id:int=game.dojo_hero if side==0 else game.dojo_enemy
+		var x:=80+side*610
+		text("Твой боец" if side==0 else "Соперник",Vector2(x,150),22,GOLD)
+		portrait(id,Vector2(x+165,172),115)
+		text(Data.hero_name(id),Vector2(x+225,326),21,PAPER,true,true)
+		button(Rect2(x,190,105,65),"←",Callable(self,"dojo_cycle").bind(side,-1))
+		button(Rect2(x+350,190,105,65),"→",Callable(self,"dojo_cycle").bind(side,1))
+	button(Rect2(60,380,550,66),"Арена · "+["Зал","Двор","Район I","Район II","Район III","Район IV"][game.dojo_arena],func():game.dojo_arena=(game.dojo_arena+1)%6)
+	button(Rect2(660,380,550,66),"Соперник · "+["Стоит","Блокирует","Атакует"][game.dojo_behavior],func():game.dojo_behavior=(game.dojo_behavior+1)%3)
+	button(Rect2(60,480,550,66),"Ручное управление" if game.dojo_manual else "Автобой",func():game.dojo_manual=not game.dojo_manual)
+	button(Rect2(660,480,550,66),"НА ПЛОЩАДКУ",Callable(game,"start_dojo"),true)
+	back_button()
+
+func dojo_cycle(side:int,delta:int)->void:
+	if side==0:game.dojo_hero=posmod(game.dojo_hero+delta,Data.HEROES.size())
+	else:game.dojo_enemy=posmod(game.dojo_enemy+delta,Data.HEROES.size())

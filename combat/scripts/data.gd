@@ -6,6 +6,7 @@ var adult_text:=false
 var pending_station:Dictionary={}
 var offer:Dictionary={}
 var speaker_volume:=.65
+const Dev=preload("res://scripts/development.gd")
 const Trade=preload("res://scripts/trade.gd")
 var trading_clock:Callable=Time.get_datetime_dict_from_system
 var casino_state:Dictionary={}
@@ -131,7 +132,7 @@ func _init() -> void:
 	bank_checked=Time.get_unix_time_from_system()
 	vault_checked=bank_checked
 	for h in HEROES:
-		fighters.append({"hp": float(h.hp), "stance_mode":1, "train":0, "outfit":0, "owned_outfits":[0], "accessory":0, "equipped_accessories":[], "owned_accessories":[0], "tower_bonuses":0,"pie_fights":0,"boost":false,"stats":{"power":0,"health":0,"defense":0,"endurance":0,"speed":0}})
+		fighters.append({"hp": float(h.hp), "levels":[1,1,1],"personal":false,"wear":false,"stance_mode":1, "train":0, "outfit":0, "owned_outfits":[0], "accessory":0, "equipped_accessories":[], "owned_accessories":[0], "tower_bonuses":0,"pie_fights":0,"boost":false,"stats":{"power":0,"health":0,"defense":0,"endurance":0,"speed":0}})
 
 func is_open(id: int) -> bool:
 	return id >= 0 and id < HEROES.size() and (id in unlocked_ids or (not HEROES[id].get("paid_only",false) and player_level >= HEROES[id].unlock))
@@ -146,7 +147,7 @@ func max_hp(id: int) -> float:
 	return float(HEROES[id].hp)*(1+.05*int(fighters[id].tower_bonuses)) + float(fighters[id].train) * 5.0 + float(fighters[id].stats.health)*10.0
 
 func attack(id: int) -> float:
-	return float(HEROES[id].atk)*(1+.05*int(fighters[id].tower_bonuses)) + float(fighters[id].train) * 0.9 + float(fighters[id].stats.power)*1.5
+	return (1.03 if fighters[id].wear else 1.0)*(float(HEROES[id].atk)*(1+.05*int(fighters[id].tower_bonuses)) + float(fighters[id].train) * 0.9 + float(fighters[id].stats.power)*1.5)
 
 func equip(id: int, slot: int) -> String:
 	if not is_open(id): return "Этот боец ещё не открыт"
@@ -403,6 +404,11 @@ func load_game() -> void:
 							var integer:=clampi(int(value),0,Trade.LAST_SUIT if owned_key=="owned_outfits" else Looks.ACCESSORIES.size()-1)
 							if integer not in normalized: normalized.append(integer)
 				fighters[i][owned_key]=normalized
+			var saved_levels= fighters[i].levels
+			fighters[i].levels=[1,1,1]
+			if saved_levels is Array:
+				for n in mini(3,saved_levels.size()):fighters[i].levels[n]=clampi(int(saved_levels[n]),1,Dev.CAP)
+			fighters[i].wear=bool(fighters[i].personal) and bool(fighters[i].wear)
 			var stats_raw=fighters[i].get("stats",{})
 			var stats_clean: Dictionary={"power":0,"health":0,"defense":0,"endurance":0,"speed":0}
 			if stats_raw is Dictionary:
@@ -498,6 +504,9 @@ func claim_job(job_id:int,at:float=-1) -> Dictionary:
 		coins+=int(loot.coins)
 		for item in ["beer","cigs","seeds","parts"]: inventory[item]=int(inventory[item])+int(loot.get(item,0))
 		var fighter:Dictionary=fighters[int(job.hero)]
+		if not fighter.personal and posmod(hash(str(job.id)+":"+str(job.hero)),5)==0:
+			fighter.personal=true
+			loot.personal=Dev.ITEM[int(job.hero)]
 		if int(loot.get("costume",0))>0:
 			var missing:=range(1,7).filter(func(v):return v not in fighter.owned_outfits)
 			if missing.is_empty():
@@ -862,3 +871,25 @@ func offer_valid(kind:String,at:float=-1)->bool:
 func finish_call(index:int)->void:
 	offer={"kind":"tower" if index==5 else "job","route":[3,1,10,0,12,0][index],"until":now_value()+300}
 	save_game()
+
+func upgrade_move(id:int,n:int)->String:
+	if not is_open(id) or n not in [0,1,2]:return "Недоступно"
+	var level:=int(fighters[id].levels[n])
+	if level>=Dev.CAP:return "Максимальный уровень"
+	if coins<Dev.cost(level):return "Не хватает тугриков"
+	coins-=Dev.cost(level)
+	fighters[id].levels[n]=level+1
+	save_game()
+	return "Приём улучшен"
+
+func personal_item(id:int,buy:bool)->String:
+	var f:Dictionary=fighters[id]
+	if buy:
+		if not Trade.open(trading_clock.call(),true) or f.personal:return "Покупка недоступна"
+		if coins<900:return "Не хватает тугриков"
+		coins-=900
+		f.personal=true
+	elif not f.personal:return "Предмет ещё не получен"
+	f.wear=not f.wear
+	save_game()
+	return "Надето" if f.wear else "Снято"

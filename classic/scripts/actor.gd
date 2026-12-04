@@ -15,6 +15,7 @@ const HEAD := Vector2(5, -152)
 const BODY := Vector2(0, -62)
 const SHOULDER := Vector2(0, -105)
 
+var training_dummy:=false
 var arena_sprite := false
 var immunity:=0.0
 var arm_lost := false
@@ -383,7 +384,7 @@ func kick(high: bool) -> void:
 
 func receive_hit(damage: float, impulse: float, head_hit: bool) -> void:
 	if immunity>0:damage*=.2
-	health = maxf(0, health - damage)
+	if not training_dummy:health = maxf(0, health - damage)
 	velocity_x += impulse
 	recoil_speed += -facing * signf(impulse) * (1.4 if head_hit else 0.6)
 	hit_flash = 0.13

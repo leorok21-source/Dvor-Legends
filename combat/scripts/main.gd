@@ -181,6 +181,9 @@ func end_finisher() -> void:
 	if is_instance_valid(b):b.modulate.a=1
 	if is_instance_valid(soul):soul.queue_free()
 	soul=null
+	if dojo:
+		start_dojo()
+		return
 	if practice:
 		practice=false
 		show_yard()
@@ -207,6 +210,14 @@ func rehearse(alternate:bool=false) -> void:
 	fin_won=true
 
 const Casino=preload("res://scripts/casino.gd")
+var dojo:=false
+var dojo_hero:=0
+var dojo_enemy:=1
+var dojo_arena:=0
+var dojo_behavior:=0
+var dojo_manual:=true
+var demo_index:=-1
+var previous_manual:=false
 var casino
 const City=preload("res://scripts/city.gd")
 var city
@@ -243,7 +254,7 @@ var tossed_phone:Dictionary={}
 func district_audio(key:String,player:AudioStreamPlayer,gain:float)->float:
 	var line:String=DistrictLines.TEXT.get(key,"")
 	var path:="res://assets/district/voices/"+key+".ogg"
-	if data.sound and gain>0 and ResourceLoader.exists(path) and not test_mode:
+	if (data.sound or player==voice_player) and gain>0 and ResourceLoader.exists(path) and not test_mode:
 		player.stream=load(path)
 		player.volume_db=linear_to_db(maxf(.001,gain))
 		player.play()
@@ -525,10 +536,12 @@ func actor_for(id: int, enemy: bool=false) -> YardActor:
 	actor.style_id=id
 	actor.fighter_name=Data.hero_name(id)
 	actor.accent=Color(Data.HEROES[id].color)
-	actor.costume=int(data.fighters[id].outfit) if not enemy else 0
+	actor.costume=int(data.fighters[id].outfit) if dojo or not enemy else 0
 	if actor.costume>0 and actor.costume<4: actor.accent=[Color("3f7158"),Color("76558b"),Color("a38a62")][actor.costume-1]
-	actor.accessory=int(data.fighters[id].accessory) if not enemy else 0
-	actor.accessories=data.fighters[id].get("equipped_accessories",[]).duplicate() if not enemy else []
+	actor.accessory=int(data.fighters[id].accessory) if dojo or not enemy else 0
+	actor.accessories=data.fighters[id].get("equipped_accessories",[]).duplicate() if not enemy or dojo else []
+	if (dojo or not enemy or id==45) and (data.fighters[id].wear or (id==45 and enemy)):actor.accessories.push_front(Data.Dev.MODEL[id])
+	actor.training_dummy=dojo
 	actor.master_pose=data.collection_complete(id) and int(data.fighters[id].get("stance_mode",1))==1 if not enemy else false
 	actor.skin_tint=Color.WHITE if id%3==0 else (Color(0.91,0.88,0.87) if id%3==1 else Color(1,.96,.9))
 	actor.facing=-1 if enemy else 1
@@ -563,6 +576,9 @@ func clear_scene_actors() -> void:
 
 func show_yard() -> void:
 	if mode=="battle": commit_health()
+	if dojo:controls.manual=previous_manual
+	dojo=false
+	demo_index=-1
 	data.resume_jobs()
 	if battle_kind=="tower" and data.tower_run.get("active",false): data.tower_run.phase="ready"
 	mode="yard"
@@ -825,7 +841,7 @@ func tag(slot: int,enemy: bool=false,forced: bool=false) -> bool:
 	return true
 
 func commit_health() -> void:
-	if left_team.is_empty(): return
+	if dojo or left_team.is_empty(): return
 	if is_instance_valid(a):
 		left_team[left_slot].hp=maxf(0,a.health)
 		left_team[left_slot].st=a.stamina
@@ -843,7 +859,7 @@ func consume_battle_pies()->void:
 		fighter.pie_fights=maxi(0,int(fighter.pie_fights)-1)
 
 func finish_battle(won: bool) -> void:
-	if mode!="battle": return
+	if dojo or mode!="battle": return
 	consume_battle_pies()
 	commit_health()
 	data.resume_jobs()
@@ -868,6 +884,9 @@ func finish_battle(won: bool) -> void:
 	if data.highlights_enabled and not test_mode:start_highlight()
 
 func pause_battle() -> void:
+	if dojo:
+		exit_dojo()
+		return
 	controls.reset()
 	if mode=="battle":
 		commit_health()
@@ -892,11 +911,17 @@ func trigger_action(actor: YardActor,enemy: bool) -> void:
 	if float(state.get("sp",0))>=100 and actor.special_queue.is_empty():
 		state.sp=0.0
 		var chosen:Dictionary=Specials.pick(id,rng)
-		if controls.manual and actor==a and Specials.VARIANTS.has(id):
+		if (demo_index>=0 or controls.manual) and actor==a and Specials.VARIANTS.has(id):
 			var variant=1 if controls.axis.y>.45 else (2 if absf(controls.axis.x)>.35 else 0)
-			chosen={"name":Specials.VARIANTS[id][variant].name,"moves":Specials.variant_sequence(id,variant)}
+			if demo_index>=0:variant=demo_index
+			demo_index=-1
+			chosen={"index":variant,"name":Specials.VARIANTS[id][variant].name,"moves":Specials.variant_sequence(id,variant)}
 		fighter_voice(actor,"special",true)
 		actor.special_queue=chosen.moves
+		var level:int=data.fighters[actor.hero_id].levels[int(chosen.index)] if actor==a or dojo else 1
+		for step in actor.special_queue:
+			step.power*=Data.Dev.factor(level)
+			step.fx_level=level
 		actor.special_name=chosen.name
 		specials_used[id]=int(specials_used.get(id,0))+1
 		play_sound("levelup")
@@ -937,6 +962,7 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 	var move: Dictionary=attacker.current_move
 	var kind: String=move.kind
 	var power:float=float(move.power)
+	if attacker.has_meta("morph_end"):power*=Data.Dev.factor(int(attacker.get_meta("morph_rank",1)))
 	if attacker==a and attacker.special_action and int(data.fighters[attacker.hero_id].pie_fights)>0:power*=1.25
 	if kind in ["guard","slip","parry"]: return
 	var feet: bool=kind in ["low","middle","high","spin","front","sweep","knee","au","meialua","rasteira","tornado","flyingknee"]
@@ -956,6 +982,7 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 		attacker.accent=defender.accent
 		attacker.textures["head"]=defender.textures["head"]
 		attacker.set_meta("morph_end",battle_time+5)
+		attacker.set_meta("morph_rank",int(move.get("fx_level",1)))
 		attacker.move_hit=true
 		return
 	if kind=="blink":
@@ -992,6 +1019,9 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 		var low_attack=kind in ["low","sweep","rasteira","lowchain"]
 		guard=defender.held_guard and (not low_attack or controls.axis.y>.35)
 		if controls.axis.y>.55 and kind in ["jab","cross","high"] and defender.current_move.is_empty():dodge=true
+	if dojo and defender==b and dojo_behavior!=2:
+		guard=dojo_behavior==1 and not grab
+		dodge=false
 	if dodge:
 		if defender.hero_id in [13,22]:
 			defender.counter_ready=true
@@ -1016,6 +1046,7 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 		damage*=.18
 		defender.stamina=maxf(0,defender.stamina-6)
 	arena.impact(target,attacker.facing,false)
+	arena.rank_effect(target,int(move.get("fx_level",1)))
 	defender.receive_hit(damage,attacker.facing*damage*(4 if attacker.hero_id==45 else 2.3),kind not in ["body","low","middle","throw","sweep"])
 	if grab and not defender.down:
 		defender.stunned=1.0 if kind=="throw" else .6
@@ -1100,7 +1131,7 @@ func combat_step(dt: float) -> void:
 			actor.costume=actor.get_meta("base_costume",0)
 			actor.accent=actor.get_meta("base_accent",actor.accent)
 			actor.textures["head"]=load("res://assets/fighters/face29.png")
-	if battle_time>=BATTLE_LIMIT:
+	if not dojo and battle_time>=BATTLE_LIMIT:
 		if first_living(left_team)<0: finish_battle(false)
 		elif first_living(right_team)<0: finish_battle(true)
 		else: begin_raid()
@@ -1124,6 +1155,12 @@ func combat_step(dt: float) -> void:
 			actor.walk=actor.facing
 	if controls.manual:
 		a.walk=controls.axis.x if not a.down and a.stunned<=0 and a.current_move.is_empty() else 0
+	if dojo:
+		if dojo_behavior!=2:b.walk=0
+		b.held_guard=dojo_behavior==1
+		for actor in [a,b]:actor.stamina=actor.stamina_cap
+		left_team[0].sp=100
+		right_team[0].sp=100
 	a.step(dt)
 	if controls.manual:controls.step(a,dt)
 	b.step(dt)
@@ -1149,7 +1186,7 @@ func combat_step(dt: float) -> void:
 		if not controls.manual and a.current_move.is_empty() and ai_a<=0:
 			trigger_action(a,false)
 			ai_a=0.0 if not a.special_queue.is_empty() else rng.randf_range(.12,.31)
-		if b.current_move.is_empty() and ai_b<=0:
+		if (not dojo or dojo_behavior==2) and b.current_move.is_empty() and ai_b<=0:
 			trigger_action(b,true)
 			ai_b=0.0 if not b.special_queue.is_empty() else rng.randf_range(.2,.48)
 		resolve_move(a,b,left_team[left_slot])
@@ -1215,7 +1252,7 @@ func _physics_process(dt: float) -> void:
 		idle_tick=0
 		data.accrue_bank()
 		data.vault_accrue()
-		if mode=="battle":
+		if mode=="battle" and not dojo:
 			var crew:Array=data.tower_run.get("team",data.team) if battle_kind=="tower" else data.team
 			data.pause_jobs([int(left_team[0].id)] if battle_kind=="tournament" else crew)
 		else: data.resume_jobs()
@@ -1385,7 +1422,6 @@ func toggle_sound() -> void:
 	apply_audio_settings()
 	if not data.sound:
 		for player in audio_pool: player.stop()
-		if is_instance_valid(voice_player): voice_player.stop()
 
 func upgrade_stat(stat:String) -> void:
 	var before:=data.coins
@@ -1415,6 +1451,7 @@ func set_volume(kind:String,value:float) -> void:
 func toggle_voices() -> void:
 	data.voices_enabled=not data.voices_enabled
 	if not data.voices_enabled: voice_player.stop()
+	else:say("enter0",null,true)
 	data.save_game()
 
 func apply_audio_settings() -> void:
@@ -1458,7 +1495,7 @@ func say(key:String,actor: YardActor=null,force:bool=false) -> void:
 		spoken=options[variation]
 		audio_path="res://assets/voice/personal/%d_%s_%d.wav" % [actor.hero_id,content,variation]
 	dialogue={"text":spoken,"name":name_,"life":3.4,"pos":pos_,"left":not is_instance_valid(actor) or actor.facing>0}
-	if not test_mode and data.sound and data.voices_enabled and data.effects_volume>0:
+	if not test_mode and data.voices_enabled and data.effects_volume>0:
 		voice_player.stop()
 		voice_player.stream=load(audio_path)
 		voice_player.pitch_scale=.96+float(actor.hero_id%4)*.02 if is_instance_valid(actor) else 1.0
@@ -1705,6 +1742,7 @@ func set_text_mode(adult:bool) -> void:
 	dialogue={}
 	if is_instance_valid(voice_player): voice_player.stop()
 	data.save_game()
+	say("enter0",null,true)
 	toast("Жёсткие реплики включены" if adult else "Обычные реплики включены")
 func wardrobe_page(step:int) -> void:
 	ui.clothes_page=posmod(ui.clothes_page+step,5)
@@ -1757,7 +1795,7 @@ func begin_raid() -> void:
 	data.pending_station=result.duplicate(true)
 	data.save_game()
 	play_sound("raid_siren")
-	if not test_mode and data.sound and data.voices_enabled and data.effects_volume>0:
+	if not test_mode and data.voices_enabled and data.effects_volume>0:
 		voice_player.stream=load("res://assets/voice/raid_command.wav")
 		voice_player.pitch_scale=1.03
 		voice_player.play()
@@ -2097,3 +2135,51 @@ func settle_league(won:bool) -> void:
 		result.champion=true
 	if not won or result.champion:data.league={}
 	data.save_game()
+
+func dojo_state(id:int)->Dictionary:
+	return {"id":id,"name":Data.hero_name(id),"hp":data.max_hp(id),"max":data.max_hp(id),"atk":data.attack(id),"st":data.max_stamina(id),"max_st":data.max_stamina(id),"defense":data.defense(id),"speed":data.speed(id),"boost":false,"sp":100.0}
+
+func start_dojo(index:int=-1)->void:
+	if not dojo:previous_manual=controls.manual
+	dojo=true
+	clear_scene_actors()
+	controls.reset()
+	controls.manual=dojo_manual
+	mode="battle"
+	battle_kind="dojo"
+	left_team.assign([dojo_state(dojo_hero)])
+	right_team.assign([dojo_state(dojo_enemy)])
+	left_slot=0
+	right_slot=0
+	boss_intro=0
+	entry_a=0
+	entry_b=0
+	dead_a=0
+	dead_b=0
+	battle_time=0
+	combo_buff=0
+	combo_hits=0
+	music_player.stop()
+	ambient_player.stop()
+	a=spawn_active(left_team[0],false,Vector2(552,362))
+	b=spawn_active(right_team[0],true,Vector2(700,362))
+	if index>=0:dojo_special(index)
+
+func dojo_special(index:int)->void:
+	if not dojo or mode!="battle":return
+	a.current_move={}
+	a.special_queue=[]
+	a.stunned=0
+	left_team[0].sp=100
+	demo_index=index
+	trigger_action(a,false)
+
+func dojo_finish()->void:
+	mode="finish_prompt"
+	fin_won=true
+	encore=false
+	start_finisher()
+
+func exit_dojo()->void:
+	show_yard()
+	open_screen("dojo_setup")
