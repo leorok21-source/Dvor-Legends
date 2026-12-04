@@ -206,8 +206,10 @@ func yard() -> void:
 	draw_texture_rect(preload("res://assets/district/handset.png"),Rect2(handset.get_center()-Vector2(32,25)*pulse,Vector2(64,50)*pulse),false,GOLD if ring or invite else PAPER)
 	hits.append({"rect":handset,"action":Callable(game,"handset")})
 	if ring or invite:text("ОТВЕТИТЬ" if ring else "%d:%02d"%[int(maxf(0,game.data.offer.until-game.data.now_value()))/60,int(maxf(0,game.data.offer.until-game.data.now_value()))%60],handset.position+Vector2(54,78),14,GOLD,true,true)
-	draw_line(Vector2(401,205),Vector2(401,469),Color("#655649"),6,true)
-	draw_texture_rect(preload("res://assets/district/horn.png"),Rect2(390,166,68,61),false)
+	var horn:=Rect2(1145,340,86,74)
+	box(horn,Color(.05,.09,.11,.9),Color("4c5a54"),8)
+	draw_texture_rect(preload("res://assets/district/horn.png"),Rect2(1157,346,62,55),false)
+	hits.append({"rect":horn,"action":Callable(game,"speaker_play")})
 	var next_id: int=game.data.next_unlock_id()
 	text("%s · ур. %d" % [Data.HEROES[next_id].name,Data.HEROES[next_id].unlock] if next_id>=0 else "За опыт всё открыто",Vector2(989,201),16,GOLD)
 
@@ -564,7 +566,6 @@ func training() -> void:
 func audio_settings() -> void:
 	draw_rect(game.screen_bounds,Color(.025,.045,.055,.97))
 	button(Rect2(838,26,384,60),"УПРАВЛЕНИЕ",Callable(game,"control_screen"))
-	button(Rect2(490,26,330,60),"ДОБИВАНИЯ 18+" if game.controls.option("brutal",false) else "ДОБИВАНИЯ: ОБЫЧНЫЕ",Callable(game.controls,"change").bind("brutal",not game.controls.option("brutal",false)))
 	text("НАСТРОЙКИ",Vector2(50,78),32,GOLD,true)
 	for index in 2:
 		var kind:String="effects" if index==0 else "music"
