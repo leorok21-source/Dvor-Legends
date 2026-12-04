@@ -635,7 +635,20 @@ const EXTRA_BASE_LOOKS: Dictionary={
 }
 const Trade=preload("res://scripts/trade.gd")
 static var ACCESSORIES: Array=["Без аксессуара","Кепка","Цепочка","Барсетка","Красная бандана","Чёрная шапка","Очки","Золотые часы","Спортивная сумка","Белые бинты","Красная кепка","Серебряная цепь","Синий напульсник","Белая повязка","Берет","Козырёк","Ушанка","Каска хром","Кожаный жилет","Джинсовый жилет","Жилет дорожника","Дутая безрукавка","Тельняшка сверху","Шарф в клетку","Крест на цепи","Жетон","Красный ремень","Ремень с бляхой","Поясная сумка","Пояс каратиста","Монтажный пояс","Наколенники","Щитки","Белые гетры","Красные гетры","Бинты на голени","Манжеты на брюки","Чёрные перчатки","Красные бинты","Кожаный браслет","Серебряные часы","Чёрный рюкзак","Сумка почтальона","Спортивные очки","Золотые очки","Малиновый пиджак","Классические брюки","Толстая золотая цепь","Плетёная серебряная цепь","Перстень-печатка","Серьга-кольцо","Кожаные налокотники","Татуировка на плече"]+Trade.ORDINARY+Trade.COMBAT
+const CREW_NAMES=[["Робомусор","Алекс Мерфи","Гражданский патруль"],["Красно-чёрный","Тёмный наёмник","Городской псих"],["Мрачный городской","Карательный жилет","Гражданский охотник"],["Чёрный плащ","Уличный охотник","Ночной дозор"],["Рабочая майка","Кожаная жилетка","Костюм силовика"]]
+const CREW_COLORS=[["657683","354759","697176"],["772937","41464d","60343c"],["35363b","45494c","38465a"],["303138","45323c","494954"],["645d47","493f32","34465e"]]
+const CREW_KINDS=[["leather","police","walker"],["leather","leather","track"],["leather","vest","track"],["coat","leather","leather"],["tank","vest","track"]]
+static var crew_cache:Dictionary={}
+static func crew_texture(hero:int,variant:int)->Texture2D:
+	var path:="res://assets/crew19/s%d_%d.webp"%[hero,variant]
+	if not crew_cache.has(path):crew_cache[path]=load(path)
+	return crew_cache[path]
+
 static func look(hero:int,variant:int) -> Dictionary:
+	if hero>=47 and variant<7:
+		if variant>=3:return Trade.suit(7+variant-3)
+		var row:=hero-47
+		return {"name":CREW_NAMES[row][variant],"kind":CREW_KINDS[row][variant],"top":CREW_COLORS[row][variant],"pants":"30343c","trim":"887e69","hat":"none","band":"","shoe":"black","price":250}
 	if variant>=7 and variant<=Trade.LAST_SUIT:return Trade.suit(variant)
 	if variant<4 or variant>6:
 		return {}
@@ -688,6 +701,7 @@ const POLICE:Dictionary={"kind":"police","top":"3e5366","pants":"283b4e","trim":
 
 const BASES:Array=[{"name": "Советская форма", "kind": "police", "top": "687687", "pants": "354656", "trim": "a13235", "band": "", "hat": "police"}, {"name": "Прораб", "kind": "work", "top": "e0b52f", "pants": "555746", "trim": "dadccf", "band": "", "hat": "helmet"}, {"name": "Помятый вид", "kind": "drunk", "top": "6b7058", "pants": "51575b", "trim": "a8a293", "band": "", "hat": "none"}, {"name": "Кулаки ярости", "kind": "tank", "top": "eee9d7", "pants": "2e527c", "trim": "1e2630", "shoe": "kungfu", "hat": "none", "band": "", "price": 450}, {"name": "Чёрный чаншань", "kind": "changshan", "top": "20282b", "pants": "20282b", "trim": "666c63", "shoe": "kungfu", "hat": "none", "band": "", "price": 450}, {"name": "Чёрное кимоно", "kind": "gi", "top": "242a30", "pants": "242a30", "trim": "939c98", "shoe": "bare", "hat": "none", "band": "", "price": 450}, {"name": "Айкидо · хакама", "kind": "hakama", "top": "202a30", "pants": "17222b", "trim": "4f5a60", "shoe": "bare", "hat": "none", "band": "", "price": 450},{"name": "Изумрудный ринг", "kind":"track", "top": "b38b65", "pants": "285b43", "trim": "d6b564", "shoe": "bare", "hat": "none", "band": "", "tattoo": "grigor", "price": 550},{"name": "Перевозчик", "kind": "blazer", "top": "202c34", "pants": "202c34", "trim": "e4e0d0", "shoe": "black", "hat": "none", "band": "", "tie": true, "price": 550},{"name": "Модель 1984", "kind": "leather", "top": "252c30", "pants": "293038", "trim": "939e9b", "shoe": "black", "hat": "none", "band": "", "robot": 0, "price": 550},{"name": "На районе", "kind": "track", "top": "535854", "pants": "2d383d", "trim": "b1b4a3", "shoe": "black", "hat": "none", "band": "", "price": 550},{"name": "Пьяный мастер", "kind": "changshan", "top": "7a493a", "pants": "445d67", "trim": "c6aa73", "shoe": "kungfu", "hat": "none", "band": "", "sash": true, "price": 550},{"name": "Сила круга", "kind": "capoeira", "top": "c29b78", "pants": "e0dfcc", "trim": "3c8d65", "shoe": "bare", "hat": "none", "band": "", "capoeira": true, "price": 550},{"name": "Мачете", "kind": "vest", "top": "302c29", "pants": "303537", "trim": "a2926f", "shoe": "black", "hat": "none", "band": "", "tattoo": "trejo", "price": 550},{"name": "Матрица", "kind": "coat", "top": "19282b", "pants": "19282b", "trim": "465953", "shoe": "black", "hat": "none", "band": "", "shades": true, "longhair": true, "price": 550}]
 static func character_look(hero:int,variant:int) -> Dictionary:
+	if hero>=47:return look(hero,variant)
 	if variant>=4:
 		return look(hero,variant)
 	var base:Dictionary

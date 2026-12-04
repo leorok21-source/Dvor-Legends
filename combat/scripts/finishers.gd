@@ -27,7 +27,12 @@ const TRACKS=[
 ["Вопрос решён","jab cross hook"],
 ["Дело закрыто","front cross hammer"],
 ["Проход закрыт","shoulder hammer"],
-["Последнее чтение","body hook upper headbutt"]
+["Последнее чтение","body hook upper headbutt"],
+["Приговор исполнен","shoulder elbow cross hammer"],
+["Четвёртая стена","slip jab slash spin flyingknee"],
+["Финальный допрос","body elbow knee body upper"],
+["Охота окончена","lunge silver middle slash"],
+["Выключен","shoulder body hook hammer"]
 ]
 static func combination(id:int) -> Array:
 	return [["←","↓","Рука"],["↓","→","Нога"],["→","←","Рука"],["←","→","Нога"]][id%4]
@@ -65,5 +70,5 @@ const LINES=[
 "Вопрос закрыли.",
 "На этом всё.",
 "Разговор окончен.",
-"Вопрос закрыт!"
+"Вопрос закрыт!","Приговор приведён в исполнение.","Ну всё, титры пошли.","Я тебя предупреждал.","Охота окончена.","Бой закончен."
 ]

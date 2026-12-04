@@ -172,7 +172,8 @@ func step(dt: float) -> void:
 			motor(legs[i], Vector2(1.1 + i * 0.3, 0.6), dt, true)
 	else:
 		var tired := lerpf(0.45, 1.0, clampf(stamina / 24.0, 0.0, 1.0))
-		velocity_x = move_toward(velocity_x, walk * 132.0, dt * 550.0)
+		var pace:float=[.79,1.23,1.05,1.15,.76][style_id-47] if style_id in range(47,52) else 1.0
+		velocity_x = move_toward(velocity_x, walk * 132.0*pace, dt * 550.0)
 		position.x = clampf(position.x + velocity_x * dt, 155, 1125)
 		var desired_drop:=12.0 if style_id==15 else (12.0+sin(clock*2.5)*5 if style_id==23 else 0.0)
 		if not current_move.is_empty():
@@ -215,8 +216,16 @@ func step(dt: float) -> void:
 			if style_id==44:target=Vector2(72,-42) if i==0 else Vector2(40,-25)
 			if style_id==45:target=Vector2(30,-28) if i==0 else Vector2(35,-12)
 			if style_id==46:target=Vector2(29,-55) if i==0 else Vector2(48,-32)
+			if style_id==47:target=Vector2(52,-38) if i==0 else Vector2(38,-16)
+			if style_id==48:target=Vector2(60,-55+sin(clock*6)*11) if i==0 else Vector2(32,-18)
+			if style_id==49:target=Vector2(36,-65) if i==0 else Vector2(48,-58)
+			if style_id==50:target=Vector2(82,-38) if i==0 else Vector2(30,-15)
+			if style_id==51:target=Vector2(30,-22) if i==0 else Vector2(54,-30)
 			if master_pose:target+=Vector2(10,-10 if i==0 else 8)
 			if victory_pose:target=Vector2(12,-105) if i==1 else Vector2(32,-12)
+			if victory_pose and style_id>=47:
+				var poses=[[Vector2(35,-8),Vector2(49,-34)],[Vector2(58,-82),Vector2(77,-58)],[Vector2(24,12),Vector2(35,15)],[Vector2(73,-29),Vector2(36,-69)],[Vector2(30,-50),Vector2(43,-50)]]
+				target=poses[style_id-47][i]
 			if held_guard: target = Vector2(30 + i * 12, -62 + i * 5)
 			if aim[i] != null:
 				target = aim[i]
@@ -296,7 +305,7 @@ func step(dt: float) -> void:
 func to_facing(p: Vector2) -> Vector2:
 	return Vector2(p.x * facing, p.y)
 
-const NEW_PROFILES:Dictionary={32:Vector4(1.24,0.18,1.24,1.04),33:Vector4(1.1,0.2,1.12,1),34:Vector4(0.94,0.23,0.94,1),35:Vector4(1.17,0.18,1.17,1.02),36:Vector4(1.03,0.22,1.05,1),37:Vector4(1.12,0.2,1.13,1),38:Vector4(1.13,0.2,1.1,0.98),39:Vector4(0.94,0.23,0.96,1),40:Vector4(0.88,0.24,0.91,1),41:Vector4(1.01,0.22,1.02,1)}
+const NEW_PROFILES:Dictionary={47:Vector4(1.09,.2,1.1,.99),48:Vector4(.98,.24,.97,.96),49:Vector4(1.05,.24,1.05,.98),50:Vector4(.97,.25,.99,.98),51:Vector4(1.18,.19,1.18,1.01),32:Vector4(1.24,0.18,1.24,1.04),33:Vector4(1.1,0.2,1.12,1),34:Vector4(0.94,0.23,0.94,1),35:Vector4(1.17,0.18,1.17,1.02),36:Vector4(1.03,0.22,1.05,1),37:Vector4(1.12,0.2,1.13,1),38:Vector4(1.13,0.2,1.1,0.98),39:Vector4(0.94,0.23,0.96,1),40:Vector4(0.88,0.24,0.91,1),41:Vector4(1.01,0.22,1.02,1)}
 const NEW_STANCES:Dictionary={32:20,33:4,34:1,35:20,36:21,37:3,38:16,39:6,40:14,41:23,42:4,43:3,44:16,45:20,46:24}
 func rig_profile() -> Vector4:
 	return NEW_PROFILES.get(hero_id, Rig25.profile(clampi(hero_id,0,29))) if hero_id>=32 else Rig25.profile(hero_id)
@@ -437,7 +446,11 @@ const Dress=preload("res://scripts/dress_art.gd")
 
 func draw_fighter() -> void:
 	if textures.is_empty() or arms.is_empty(): return
-	if has_accessory(77):
+	if hero_id==48 and costume in [0,1] and current_move.get("kind","")!="slash":
+		draw_set_transform(to_facing(torso_point(Vector2(-10,-55))),-.38*facing,Vector2(facing,1))
+		draw_texture_rect(Dress.props[9],Rect2(-9,-97,18,169),false)
+		draw_set_transform(Vector2.ZERO)
+	if has_accessory(77) or (hero_id==48 and costume in [0,1] and current_move.get("kind","")!="slash"):
 		begin_torso_draw()
 		draw_set_transform(to_facing(torso_point(Vector2(-10,-59))),.42*facing+torso_angle()*facing,Vector2(facing,1))
 		draw_texture_rect(Dress.props[9],Rect2(-12,-99,24,174),false)
@@ -601,6 +614,7 @@ func update_action(dt: float) -> void:
 		recoil=-0.13*sin(phase*PI)
 	else:
 		var target := Vector2(-18,-25) if phase<0.24 else Vector2(112,-58)
+		if kind in ["slash","silver"]:target=Vector2(16,-79).lerp(Vector2(116,-6),clampf(phase*1.5,0,1))
 		if kind=="body": target=Vector2(20,42) if phase<0.24 else Vector2(110,30)
 		if kind=="upper": target=Vector2(28,65) if phase<0.24 else Vector2(84,-82)
 		if kind=="hook": target=Vector2(-25,-66) if phase<0.24 else Vector2(98,-54)
@@ -662,7 +676,7 @@ func draw_style_arm(i:int,look:Dictionary) -> void:
 		joint_cap(to_facing(pts[1]),11,Color("cd936f")*skin_tint)
 		bone(textures.forearm,to_facing(pts[1]),to_facing(pts[2]),27,ARM_B,skin_tint)
 	if look.has("tattoo") and not clothed:draw_arm_ink(to_facing(pts[0]),to_facing(pts[1]),str(look.tattoo))
-	var metal_arm:bool=kind=="endo" or (look.get("cyberarm",false) and i==0)
+	var metal_arm:bool=(hero_id==47 and costume==0) or kind=="endo" or (look.get("cyberarm",false) and i==0)
 	if metal_arm:
 		draw_mech_segment(to_facing(pts[0]),to_facing(pts[1]),23)
 		draw_mech_segment(to_facing(pts[1]),to_facing(pts[2]),19)
@@ -772,7 +786,10 @@ func draw_style_costume() -> void:
 		draw_texture_rect(textures.torso,Rect2(-34,-121,68,135),false,skin_tint)
 	if kind not in ["shorts","thai","boxing","capoeira"]:
 		
-		if costume>=7:
+		if hero_id>=47 and costume<7:
+			var garment:Texture2D=Looks.crew_texture(hero_id,costume) if costume<3 else Dress.jackets[costume-3]
+			draw_texture_rect(garment,Rect2(-38,-124,77,137),false)
+		elif costume>=7:
 			draw_texture_rect(Dress.jackets[(costume-7)%10],Rect2(-38,-124,77,137),false,Color.WHITE if costume<17 else top.lightened(.4))
 		else:draw_jacket(textures.gi if kind in ["gi","sambo","dobok","kungfugi","hakama"] else textures.jacket,top.lightened(.12))
 		
@@ -783,7 +800,7 @@ func draw_style_costume() -> void:
 			draw_line(Vector2(-34,-15),Vector2(32,-15),Color("22242a"),12,true)
 			draw_line(Vector2(4,-15),Vector2(15,16),Color("22242a"),10,true)
 			draw_line(Vector2(7,-15),Vector2(-1,13),Color("30323a"),9,true)
-		elif kind=="vest":
+		elif kind=="vest" and hero_id<47:
 			draw_colored_polygon(PackedVector2Array([Vector2(-16,-123),Vector2(11,-122),Vector2(20,9),Vector2(-11,9)]),Color("bc866a")*skin_tint)
 			for y in 3: draw_circle(Vector2(26,-65+y*21),3,trim)
 		elif costume<7 and kind not in ["tank","dragon","changshan","blazer","walker","leather"]:
@@ -1055,7 +1072,7 @@ func draw_extra_wrist(i:int)->void:
 		draw_circle(Vector2(5,12),2,Color("#19171e") if has_accessory(57) else Color("#dca46b"))
 	var item:=equipped_in(68,76)
 	if i==0 or item<0:return
-	var rect:Rect2=[Rect2(-14,3,62,24),Rect2(-25,-67,48,82),Rect2(-18,-17,40,50),Rect2(-36,-42,74,79),Rect2(-14,-58,29,68),Rect2(-15,0,64,30),Rect2(-16,-44,33,49),Rect2(-7,3,99,16),Rect2(-19,-14,42,50)][item-68]
+	var rect:Rect2=[Rect2(-14,2,92,26),Rect2(-25,-67,48,82),Rect2(-18,-17,40,50),Rect2(-36,-42,74,79),Rect2(-14,-58,29,68),Rect2(-15,0,64,30),Rect2(-16,-44,33,49),Rect2(-7,3,99,16),Rect2(-19,-14,42,50)][item-68]
 	draw_texture_rect(Dress.props[item-68],rect,false)
 
 func draw_jacket(tex:Texture2D,tint:Color)->void:
@@ -1076,6 +1093,10 @@ func film_look() -> Dictionary:
 	return {}
 
 func draw_film_head() -> void:
+	if hero_id>=47:
+		var tex:Texture2D=preload("res://assets/crew19/human.webp") if hero_id==47 and costume!=0 else textures.head
+		draw_texture_rect(tex,Rect2(-27,-43,59,74),false)
+		return
 	var look:=film_look()
 	if int(look.get("robot",-1))==2:
 		draw_texture_rect(preload("res://assets/art/metalhead10.svg"),Rect2(-31,-42,69,86),false)
@@ -1226,7 +1247,7 @@ func draw_costume_leg(i:int,look:Dictionary) -> void:
 		for stripe in [-10.0,-5.0,0.0]:
 			draw_line(p0+side*stripe,p1+side*stripe,Color("e2e3df"),2,true)
 			draw_line(p1+shin_side*stripe,p2+shin_side*stripe,Color("e2e3df"),2,true)
-	if kind=="endo":
+	if kind=="endo" or (hero_id==47 and costume==0):
 		draw_mech_segment(p0,p1,28)
 		draw_mech_segment(p1,p2,23)
 	if look.get("capoeira",false):
@@ -1268,7 +1289,22 @@ func draw_held_item()->void:
 		var t:=clampf(move_elapsed/maxf(.01,move_duration)/.38,0,1)
 		var other:=to_local(hand_global(1-hand))
 		preload("res://scripts/soul_orb.gd").paint(self,other.lerp(at,.5+.5*t),3+12*t,clock)
+	elif kind in ["slash","silver"] or (hero_id==28 and special_action and current_move.get("name","")=="ЖИДКИЙ КЛИНОК"):
+		var both:=hero_id==48
+		for i in 2:
+			if not both and i!=hand:continue
+			var grip:=to_local(hand_global(i))
+			var angle:float=lerpf(-1.2,.65,clampf(move_elapsed/move_duration,0,1))*(1 if i==hand else -.65)
+			draw_set_transform(grip,angle*facing,Vector2(facing,1))
+			var length:=82 if both else 51
+			draw_colored_polygon(PackedVector2Array([Vector2(0,-3),Vector2(length-9,-4),Vector2(length,-8),Vector2(length-5,1),Vector2(0,4)]),Color("c5d3d7"))
+			if hero_id!=28:
+				draw_line(Vector2(-10,0),Vector2(5,0),Color("453b34"),5,true)
+				draw_line(Vector2(4,-7),Vector2(4,7),Color("968769"),3,true)
 	elif kind in ["pistol","service"]:
+		if hero_id==48:
+			draw_set_transform(to_local(hand_global(1-hand)),0,Vector2(facing,1))
+			draw_texture_rect(preload("res://assets/district/gun.png"),Rect2(-7,-18,49,23),false)
 		draw_set_transform(at,0,Vector2(facing,1))
 		draw_texture_rect(preload("res://assets/district/gun.png"),Rect2(-7,-18,49,23),false)
 		if move_hit and move_elapsed/move_duration<.46:

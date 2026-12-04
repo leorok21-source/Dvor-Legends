@@ -26,6 +26,11 @@ static func sequence(id:int) -> Array:
 	return result
 
 const VARIANTS:Dictionary={
+51:[{"name":"Стальной пресс","rows":[["body",1.067,0],["hook",1.067,1],["hammer",1.067,0]]},{"name":"Кувалда","rows":[["hammer",3.2,0]]},{"name":"Стенобой","rows":[["shoulder",3.2,0]]}],
+50:[{"name":"Ночная охота","rows":[["intercept",1.067,0],["middle",1.067,1],["front",1.067,0]]},{"name":"Серебряный клинок","rows":[["silver",1.6,0],["slash",1.6,1]]},{"name":"Тёмный рывок","rows":[["lunge",1.6,0],["cross",1.6,1]]}],
+49:[{"name":"Карательный натиск","rows":[["body",1.067,0],["elbow",1.067,1],["upper",1.067,0]]},{"name":"Последний довод","rows":[["pistol",3.2,0]]},{"name":"Без пощады","rows":[["shoulder",0.8,0],["body",0.8,1],["elbow",0.8,0],["hook",0.8,1]]}],
+48:[{"name":"Болтливый наёмник","rows":[["jab",1.067,0],["chain",1.067,1],["flyingknee",1.067,0]]},{"name":"Два ствола","rows":[["pistol",0.8,0],["pistol",0.8,1],["pistol",0.8,0],["pistol",0.8,1]]},{"name":"Катана-паника","rows":[["slash",1.067,0],["slash",1.067,1],["slash",1.067,0]]}],
+47:[{"name":"Служить и охранять","rows":[["shoulder",1.6,0],["cross",1.6,1]]},{"name":"Автонаведение","rows":[["service",3.2,0]]},{"name":"Протокол задержания","rows":[["body",1.067,0],["elbow",1.067,1],["shoulder",1.067,0]]}],
 42:[{"name":"Редиска","rows":[["body",1.07,0],["hook",1.07,1],["upper",1.07,0]]},{"name":"Подарок с зоны","rows":[["knife",3.2,0]]},{"name":"Серый волк","rows":[["shoulder",0.8,0],["hook",0.8,1],["hook",0.8,0],["headbutt",0.8,1]]}],
 43:[{"name":"Серьёзный разговор","rows":[["jab",1.07,0],["cross",1.07,1],["hook",1.07,0]]},{"name":"Деловое предложение","rows":[["pistol",3.2,0]]},{"name":"Последний аргумент","rows":[["parry",0,0],["hook",1.6,1]]}],
 44:[{"name":"Приказ генерала","rows":[["jab",1.07,0],["cross",1.07,1],["front",1.07,0]]},{"name":"Табельный аргумент","rows":[["service",3.2,0]]},{"name":"Оперативное задержание","rows":[["guard",0,0],["cross",1.6,1]]}],
@@ -101,5 +106,7 @@ static func variant_sequence(id:int,index:int) -> Array:
 		var duration:=.18 if kind in ["chain","lowchain"] else (.92 if kind in ["groin","wristthrow","throw","front"] else (.67 if kind=="inch" else .55))
 		if id==15 and index==2:duration=.25
 		if kind in ["high","flyingknee","middle","rasteira"]:duration={"high":1.28,"flyingknee":1.0,"middle":1.0,"rasteira":.97}[kind]
+		if id in [47,51]:duration*=1.28
+		if id in [48,50]:duration*=.72
 		result.append({"name":spec.name,"kind":kind,"power":float(row[1]),"duration":duration,"cost":0.0,"hand":int(row[2]),"special":true})
 	return result

@@ -57,7 +57,12 @@ const HEROES := [
 {"id":"fomich","name":"Фомич","style":"Контрбокс","color":"352f2b","unlock":1,"hp":184,"atk":16,"speed":1.05,"bio":"Контрбокс","hire":0},
 {"id":"general","name":"Генерал Расторгуйкин","style":"Полицейская рукопашка","color":"465249","unlock":1,"hp":188,"atk":16,"speed":1,"bio":"Полицейская рукопашка","hire":0},
 {"id":"guardboss","name":"Шкаф","style":"Тяжёлая рукопашка","color":"242426","unlock":999,"hp":210,"atk":18,"speed":0.84,"bio":"Тяжёлая рукопашка","hire":0},
-{"id":"deputy","name":"Народный депутат","style":"Грязный бокс","color":"921f4c","unlock":999,"hp":192,"atk":17,"speed":0.94,"bio":"Грязный бокс","hire":0}
+{"id":"deputy","name":"Народный депутат","style":"Грязный бокс","color":"921f4c","unlock":999,"hp":192,"atk":17,"speed":0.94,"bio":"Грязный бокс","hire":0},
+{"id":"cybercop","name":"Робомусор","style":"Механический патруль","color":"485867","hp":197,"atk":16,"speed":0.82,"bio":"Сверяет прицел и методично сокращает дистанцию.","unlock":1,"hire":0},
+{"id":"drone","name":"Дрон Пул","style":"Акробатика наёмника","color":"912d42","hp":159,"atk":14,"speed":1.23,"bio":"Две катаны. Одной неудобно показывать кавычки.","unlock":1,"hire":0},
+{"id":"fedya","name":"Федя Хибара","style":"Штурмовой бокс","color":"403b39","hp":184,"atk":16,"speed":1.02,"bio":"Держит соперника в тесном углу.","unlock":1,"hire":0},
+{"id":"lex","name":"Лекс Блэйдов","style":"Ночное фехтование","color":"443849","hp":171,"atk":15,"speed":1.13,"bio":"Знает, когда погаснет каждый фонарь в районе.","unlock":1,"hire":0},
+{"id":"maks","name":"Макс Кувалда","style":"Силовой натиск","color":"73614b","hp":202,"atk":17,"speed":0.79,"bio":"После его смены петли на дверях клуба меняют парами.","unlock":1,"hire":0}
 ]
 var vault_principal:=0
 var vault_interest:=0.0
@@ -132,7 +137,7 @@ func _init() -> void:
 	bank_checked=Time.get_unix_time_from_system()
 	vault_checked=bank_checked
 	for h in HEROES:
-		fighters.append({"hp": float(h.hp), "levels":[1,1,1],"personal":false,"wear":false,"stance_mode":1, "train":0, "outfit":0, "owned_outfits":[0], "accessory":0, "equipped_accessories":[], "owned_accessories":[0], "tower_bonuses":0,"pie_fights":0,"boost":false,"stats":{"power":0,"health":0,"defense":0,"endurance":0,"speed":0}})
+		fighters.append({"hp": float(h.hp), "levels":[1,1,1],"personal":false,"wear":false,"stance_mode":1, "train":0, "outfit":0, "owned_outfits":([0,1,2] if fighters.size()>=47 else [0]), "accessory":0, "equipped_accessories":[], "owned_accessories":[0], "tower_bonuses":0,"pie_fights":0,"boost":false,"stats":{"power":0,"health":0,"defense":0,"endurance":0,"speed":0}})
 
 func is_open(id: int) -> bool:
 	return id >= 0 and id < HEROES.size() and (id in unlocked_ids or (not HEROES[id].get("paid_only",false) and player_level >= HEROES[id].unlock))

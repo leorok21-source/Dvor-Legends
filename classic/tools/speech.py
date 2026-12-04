@@ -17,6 +17,9 @@ def render(item):
     speed = 148 + fighter*11%33
     voice = 'ru+m'+str(1+fighter%7)
     af = 'highpass=f=68,lowpass=f=6500'
+    profiles = {47:(18,132,'ru+m2'),48:(57,196,'ru+m4'),49:(23,151,'ru+m3'),50:(32,147,'ru+m7'),51:(17,139,'ru+m1')}
+    if fighter in profiles:pitch,speed,voice=profiles[fighter]
+    if fighter==47:af='highpass=f=210,lowpass=f=3600,flanger=delay=2:depth=1'
     if key.startswith('pa'):
         pitch, speed, af = 60, 159, 'highpass=f=540,lowpass=f=2600,aecho=0.8:0.3:90:0.23'
     if key.startswith('call'):

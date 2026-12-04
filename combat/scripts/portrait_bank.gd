@@ -1,6 +1,12 @@
 extends RefCounted
 
 const LATEST={
+47:preload("res://assets/crew19/h47.webp"),
+48:preload("res://assets/crew19/h48.webp"),
+49:preload("res://assets/crew19/h49.webp"),
+50:preload("res://assets/crew19/h50.webp"),
+51:preload("res://assets/crew19/h51.webp"),
+
 	26:preload("res://assets/fighters/face26.png"),
 	27:preload("res://assets/fighters/face27.png"),
 	28:preload("res://assets/fighters/face28.png"),

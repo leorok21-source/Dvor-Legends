@@ -53,7 +53,7 @@ func portrait(id: int,pos: Vector2,size: float=52.0,tint: Color=Color.WHITE) -> 
 		draw_rect(Rect2(pos,Vector2(size,size)),Color(Data.Dev.COLORS[rank]),false,3)
 		if rank==4:draw_rect(Rect2(pos+Vector2(3,3),Vector2(size-6,size-6)),GOLD,false,2)
 	if not head_cache.has(id):head_cache[id]=preload("res://scripts/portrait_bank.gd").texture(id)
-	draw_texture_rect(head_cache[id],Rect2(pos+Vector2(size*.12,-size*.02),Vector2(size*.76,size*.95)),false,tint)
+	draw_texture_rect(preload("res://assets/crew19/human.webp") if id==47 and game.data.fighters[id].outfit!=0 else head_cache[id],Rect2(pos+Vector2(size*.12,-size*.02),Vector2(size*.76,size*.95)),false,tint)
 	if int(game.data.fighters[id].accessory)==1:
 		draw_line(pos+Vector2(8,12),pos+Vector2(size-5,12),Color("16212d"),8)
 
@@ -254,8 +254,8 @@ func roster() -> void:
 	draw_rect(game.screen_bounds,Color(.025,.045,.055,.95))
 	header("ОТРЯД  /  БОЙЦЫ, ХАРАКТЕРЫ И СВОЯ ТРОЙКА")
 	button(Rect2(219,116,265,43),"ДОБИВАЛИТИ",func():game.mode="collection")
-	var page_starts:Array=[0,8,14,18,22,26,32,38,42]
-	var page_ends:Array=[8,14,18,22,26,32,38,42,Data.HEROES.size()]
+	var page_starts:Array=[0,8,14,18,22,26,32,38,42,47]
+	var page_ends:Array=[8,14,18,22,26,32,38,42,47,Data.HEROES.size()]
 	text("СТРАНИЦА %d / %d" % [roster_page+1,page_starts.size()],Vector2(32,146),18,GOLD,true)
 	button(Rect2(985,116,263,43),"ДРУГИЕ БОЙЦЫ  →",Callable(self,"roster_next"))
 	button(Rect2(515,116,410,43),"ПОЯСА · "+Data.hero_name(game.active_selected),Callable(self,"show_belts"))
@@ -279,7 +279,7 @@ func roster() -> void:
 		elif id==46:text("БАШНЯ · 15 ЭТАЖЕЙ",Vector2(x+85,y+88),10,GOLD,true)
 		else:text("ТОЛЬКО ЗА ТУГРИКИ" if Data.HEROES[id].get("paid_only",false) else ("УР. %d ИЛИ НАЙМ" % Data.HEROES[id].unlock if id>=11 else "УРОВЕНЬ %d" % Data.HEROES[id].unlock),Vector2(x+85,y+88),10,MUTED,true)
 		hits.append({"rect":rect,"action":Callable(game,"choose_hero").bind(id)})
-	if roster_page>=2 and roster_page not in [5,6,8]:
+	if roster_page>=2 and roster_page not in [5,6,8,9]:
 		box(Rect2(30,313,1217,105),Color("1a3034"),Color("7c7759"),12)
 		text("КИНОЛЕГЕНДЫ · ТОЛЬКО ЗА ТУГРИКИ" if roster_page>=3 else "ЧЕТЫРЕ МАСТЕРА · БЕЗ ТРЕБОВАНИЯ УРОВНЯ",Vector2(51,352),23,GOLD,true)
 		text("У каждого — свой стиль и три случайных спецприёма. Базовая стойка доступна сразу.",Vector2(51,392),16,MUTED)
@@ -300,7 +300,7 @@ func roster() -> void:
 	text("Найм — только за игровую валюту. Открытые бойцы остаются навсегда.",Vector2(344,680),11,MUTED)
 
 func roster_next() -> void:
-	roster_page=(roster_page+1)%9
+	roster_page=(roster_page+1)%10
 
 func shop() -> void:
 	var now:Dictionary=game.data.trading_clock.call()
@@ -409,9 +409,13 @@ func wardrobe() -> void:
 		var x:=31+n*(270 if clothes_page==1 else 205)
 		box(Rect2(x,174,w,181),Color("1c2a2f"),GOLD if game.data.fighters[id].outfit==i else Color("3e4e48"))
 		var label:String=["СВОЙ КОСТЮМ","ЛЕСНОЙ","СИРЕНЕВЫЙ","ПЕСОЧНЫЙ"][i] if i<4 else Data.Looks.look(id,i).name
+		if id>=47:label=Data.Looks.look(id,i).name
 		var label_lines:=wrap_words(label,w-24,18)
 		for line_index in mini(label_lines.size(),2): text(label_lines[line_index],Vector2(x+12,204+line_index*23),14,PAPER,true)
-		if i>=7:
+		if id>=47 and i<7:
+			var tex:Texture2D=Data.Looks.crew_texture(id,i) if i<3 else preload("res://scripts/dress_art.gd").jackets[i-3]
+			draw_texture_rect(tex,Rect2(x+w/2-31,217,62,76),false)
+		elif i>=7:
 			draw_texture_rect(preload("res://scripts/dress_art.gd").jackets[(i-7)%10],Rect2(x+w/2-31,217,62,76),false)
 		elif id in [42,43,44] and (i==0 or i>=4):
 			var key:=4000+id*10+i

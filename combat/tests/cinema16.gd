@@ -4,7 +4,7 @@ func _initialize():
 	var specials=preload("res://scripts/specials.gd")
 	var moves=preload("res://scripts/moves.gd")
 	var finishes=preload("res://scripts/finishers.gd")
-	assert(data.HEROES.size()==47 and data.fighters.size()==47)
+	assert(data.HEROES.size()>=47 and data.fighters.size()==data.HEROES.size())
 	for id in range(32,42):
 		assert(moves.for_style(id).size()>3)
 		assert(finishes.moves(id).size()>1)

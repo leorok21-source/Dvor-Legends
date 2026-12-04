@@ -98,6 +98,7 @@ func start_finisher() -> void:
 	var winner=a if fin_won else b
 	var target=b if fin_won else a
 	mode="finisher"
+	if winner.hero_id==48:fighter_voice(winner,"intro",true)
 	play_sound("fin%d" % winner.hero_id)
 	fin_time=0
 	fin_duration=0
@@ -998,6 +999,8 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 		attacker.move_hit=true
 		arena.launch(attacker,kind,float(state.atk)*power)
 		return
+	if kind=="lunge" or (attacker.special_action and kind=="shoulder" and attacker.hero_id in [47,49,51]):
+		attacker.position.x=move_toward(attacker.position.x,defender.position.x-attacker.facing*132,85)
 	var grab:bool=kind in ["throw","wristthrow","clinch"]
 	var low:bool=kind in ["low","sweep","rasteira","groin","lowchain"]
 	var reach:float=152 if grab else (210 if feet else 179)
@@ -1048,6 +1051,10 @@ func resolve_move(attacker: YardActor,defender: YardActor,state: Dictionary) -> 
 	arena.impact(target,attacker.facing,false)
 	arena.rank_effect(target,int(move.get("fx_level",1)))
 	defender.receive_hit(damage,attacker.facing*damage*(4 if attacker.hero_id==45 else 2.3),kind not in ["body","low","middle","throw","sweep"])
+	if attacker.special_action and attacker.hero_id==47 and kind=="cross" and not guard:
+		defender.stunned=maxf(defender.stunned,.55)
+		defender.stun_length=defender.stunned
+	if attacker.special_action and attacker.hero_id==51 and kind=="shoulder" and not guard:defender.velocity_x+=attacker.facing*125
 	if grab and not defender.down:
 		defender.stunned=1.0 if kind=="throw" else .6
 		defender.stun_length=defender.stunned
