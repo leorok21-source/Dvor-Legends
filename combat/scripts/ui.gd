@@ -404,6 +404,7 @@ func wardrobe() -> void:
 	var count:=3 if clothes_page==1 else 4
 	for n in count:
 		var i:int=7+(clothes_page-2)*4+n if clothes_page>=2 else (n+4 if clothes_page==1 else n)
+		if id==47 and i in [2,3,4,5,6]:continue
 		if i>=17 and i not in game.data.fighters[id].owned_outfits:continue
 		var w:=252 if clothes_page==1 else 187
 		var x:=31+n*(270 if clothes_page==1 else 205)
