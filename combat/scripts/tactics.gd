@@ -21,11 +21,11 @@ const PLANS=[
 [170,"elbow","knee"],
 [170,"palm","front"],
 [170,"front","middle"],
-[160,"hook","body"],
-[165,"parry","cross"],
-[162,"jab","front"],
-[140,"hammer","shoulder"],
-[151,"body","hook"]
+[205,"elbow","knife"],
+[245,"intercept","pistol"],
+[195,"parry","front"],
+[135,"hammer","shoulder"],
+[150,"body","hook"]
 ]
 static func walk(actor, distance:float) -> float:
 	var reach:float=PLANS[actor.style_id][0]
