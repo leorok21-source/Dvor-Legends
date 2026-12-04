@@ -209,6 +209,11 @@ func step(dt: float) -> void:
 			if style_id>=32:
 				var stance:int=NEW_STANCES.get(style_id,0)
 				target=Vector2(35+i*15,-55+i*12) if stance in [3,6,21] else (Vector2(55+i*12,-20+i*12) if stance in [4,20] else Vector2(48+i*16,-38+i*15))
+			if style_id==42:target=Vector2(62,-17) if i==0 else Vector2(38,-8)
+			if style_id==43:target=Vector2(38,-65) if i==0 else Vector2(58,-48)
+			if style_id==44:target=Vector2(72,-42) if i==0 else Vector2(40,-25)
+			if style_id==45:target=Vector2(30,-28) if i==0 else Vector2(35,-12)
+			if style_id==46:target=Vector2(29,-55) if i==0 else Vector2(48,-32)
 			if master_pose:target+=Vector2(10,-10 if i==0 else 8)
 			if victory_pose:target=Vector2(12,-105) if i==1 else Vector2(32,-12)
 			if held_guard: target = Vector2(30 + i * 12, -62 + i * 5)
@@ -291,7 +296,7 @@ func to_facing(p: Vector2) -> Vector2:
 	return Vector2(p.x * facing, p.y)
 
 const NEW_PROFILES:Dictionary={32:Vector4(1.24,0.18,1.24,1.04),33:Vector4(1.1,0.2,1.12,1),34:Vector4(0.94,0.23,0.94,1),35:Vector4(1.17,0.18,1.17,1.02),36:Vector4(1.03,0.22,1.05,1),37:Vector4(1.12,0.2,1.13,1),38:Vector4(1.13,0.2,1.1,0.98),39:Vector4(0.94,0.23,0.96,1),40:Vector4(0.88,0.24,0.91,1),41:Vector4(1.01,0.22,1.02,1)}
-const NEW_STANCES:Dictionary={32:20,33:4,34:1,35:20,36:21,37:3,38:16,39:6,40:14,41:23}
+const NEW_STANCES:Dictionary={32:20,33:4,34:1,35:20,36:21,37:3,38:16,39:6,40:14,41:23,42:4,43:3,44:16,45:20,46:24}
 func rig_profile() -> Vector4:
 	return NEW_PROFILES.get(hero_id, Rig25.profile(clampi(hero_id,0,29))) if hero_id>=32 else Rig25.profile(hero_id)
 
@@ -314,7 +319,7 @@ func begin_torso_draw() -> void:
 	draw_set_transform(Vector2.ZERO, torso_angle() * facing, Vector2(facing * rig_profile().x, 1.0))
 
 func begin_head_draw(face_dir: float) -> void:
-	var head_scale := rig_profile().w
+	var head_scale := rig_profile().w * (1.28 if hero_id>=42 else (1.12 if hero_id>=32 else 1.0))
 	draw_set_transform(to_facing(torso_point(HEAD)), torso_angle() * facing * 0.35, Vector2(face_dir * head_scale, head_scale))
 
 func depth_tint(color: Color) -> Color:
@@ -770,6 +775,8 @@ func draw_style_costume() -> void:
 	if kind=="tank":
 		draw_line(Vector2(-11,-114),Vector2(9,-114),Color("c89472"),12,true)
 		draw_line(Vector2(-23,-88),Vector2(-20,2),top.darkened(.2),2,true)
+	if hero_id==45:
+		for x in [-28,-23,-18,18,23,28]:draw_line(Vector2(x,-118),Vector2(x,-85),Color("e2e3df"),2,true)
 	if kind=="dragon":
 		for x in [-31,27]:draw_line(Vector2(x,-107),Vector2(x,10),trim,7,true)
 		draw_line(Vector2(0,-113),Vector2(0,-24),trim,2,true)
@@ -1170,6 +1177,12 @@ func draw_costume_leg(i:int,look:Dictionary) -> void:
 		cloth_segment(p0,p1,40,pants,trim)
 		
 		cloth_segment(p1,p2,33,pants,trim,"cuff")
+	if hero_id==45:
+		var side:Vector2=(p1-p0).normalized().orthogonal()
+		var shin_side:Vector2=(p2-p1).normalized().orthogonal()
+		for stripe in [-10.0,-5.0,0.0]:
+			draw_line(p0+side*stripe,p1+side*stripe,Color("e2e3df"),2,true)
+			draw_line(p1+shin_side*stripe,p2+shin_side*stripe,Color("e2e3df"),2,true)
 	if kind=="endo":
 		draw_mech_segment(p0,p1,28)
 		draw_mech_segment(p1,p2,23)
