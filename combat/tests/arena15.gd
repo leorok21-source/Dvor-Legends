@@ -77,7 +77,7 @@ func run()->void:
 	for i in 1200:
 		game.tick_finisher(.013)
 		if game.fin_duration>0:break
-	expect(game.b.head_lost,"individual adult finish")
+	expect(game.fin_duration>0 and not game.b.head_lost and not game.b.arm_lost and not game.controls.option("brutal",false),"legacy adult preference still uses normal combo finish")
 	game.end_finisher()
 	game.show_yard()
 	game.begin_battle()
