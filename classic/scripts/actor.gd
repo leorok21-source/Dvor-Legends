@@ -1070,10 +1070,121 @@ func draw_extra_wrist(i:int)->void:
 	if has_any_accessory([49,57,58]) or hero_id==46:
 		draw_arc(Vector2(3,12),4,0,TAU,10,Color("#e8c46b"),2,true)
 		draw_circle(Vector2(5,12),2,Color("#19171e") if has_accessory(57) else Color("#dca46b"))
-	var item:=equipped_in(68,76)
-	if i==0 or item<0:return
+	var item:=equipped_in(68,113)
+	if item<0 or item==77:return
+	if current_move.get("kind","") in ["slash","silver","pistol","service","knife","star","energy","soulfire"]:return
+	if i==0 and item not in [68,79,80,81,83,89,95,107,108,110]:return
+	if item==68 or item>=78:
+		draw_arsenal(item)
+		return
 	var rect:Rect2=[Rect2(-14,2,92,26),Rect2(-25,-67,48,82),Rect2(-18,-17,40,50),Rect2(-36,-42,74,79),Rect2(-14,-58,29,68),Rect2(-15,0,64,30),Rect2(-16,-44,33,49),Rect2(-7,3,99,16),Rect2(-19,-14,42,50)][item-68]
 	draw_texture_rect(Dress.props[item-68],rect,false)
+
+# Local hand coordinates: +Y follows the forearm and knuckles. The grip
+# is centred at (0,10), inside the same fist used by the base animation.
+func arsenal_stroke(a:Vector2,b:Vector2,width_:float,tint:Color)->void:
+	draw_line(a,b,Color("202830"),width_+3,true)
+	draw_line(a,b,tint,width_,true)
+	var normal:Vector2=(b-a).normalized().orthogonal()*width_*.24
+	draw_line(a+normal,b+normal,tint.lightened(.42),maxf(1,width_*.18),true)
+
+func arsenal_poly(points:Array,tint:Color)->void:
+	var p:=PackedVector2Array(points)
+	draw_colored_polygon(p,tint)
+	p.append(p[0])
+	draw_polyline(p,Color("263039"),2,true)
+
+func arsenal_grip(length_:float=20.0)->void:
+	arsenal_stroke(Vector2(-length_,10),Vector2(-12,10),8,Color("594537"))
+	arsenal_stroke(Vector2(12,10),Vector2(19,10),8,Color("594537"))
+	draw_line(Vector2(19,0),Vector2(19,20),Color("b29a67"),4,true)
+
+func draw_arsenal(id:int)->void:
+	var steel:=Color("b7c8d2")
+	var tint:Color={80:Color("e3d8b7"),81:Color("78e5f6"),86:Color("9de5f5"),87:Color("f49a4e"),88:Color("a7f9fd"),89:Color("d4a2fa"),107:Color("a2e8fa"),108:Color("8bbaff"),109:Color("91a5b6"),106:Color("9a3348"),111:Color("83e0fa")}.get(id,steel)
+	if id in [68,79,80,81]:
+		var length_:float=75.0 if id==68 else 111.0
+		for x in [-10.0,0.0,10.0]:
+			arsenal_poly([Vector2(x-3,13),Vector2(x+4,13),Vector2(x+4,length_-12),Vector2(x-1,length_),Vector2(x-3,length_-18)],tint)
+			draw_line(Vector2(x,21),Vector2(x,length_-14),tint.lightened(.45),1.5,true)
+		return
+	if id==78:
+		arsenal_poly([Vector2(-13,-41),Vector2(12,-41),Vector2(15,14),Vector2(9,53),Vector2(0,113),Vector2(-10,62),Vector2(-16,17)],steel)
+		arsenal_poly([Vector2(-8,-37),Vector2(0,-42),Vector2(8,16),Vector2(0,105),Vector2(-3,26)],Color("e2ecf1"))
+		draw_line(Vector2(-8,-33),Vector2(-8,41),Color("627d8d"),3,true)
+		return
+	if id in [82,83,84,85,86,87,88,89,94,95,104]:
+		arsenal_grip()
+		var length_:float=58.0 if id in [94,95] else (92.0 if id==104 else 126.0)
+		if id in [88,89]:
+			draw_line(Vector2(20,10),Vector2(length_,10),Color(tint,.26),16,true)
+			draw_line(Vector2(20,10),Vector2(length_,10),tint,8,true)
+			draw_line(Vector2(20,10),Vector2(length_,10),Color.WHITE,3,true)
+		else:
+			var width_:float=13.0 if id in [84,85,86,87,104] else 7.0
+			arsenal_poly([Vector2(20,10-width_),Vector2(length_-14,10-width_),Vector2(length_,8-width_),Vector2(length_-8,10+width_),Vector2(20,10+width_)],tint)
+			draw_line(Vector2(24,10),Vector2(length_-11,10),tint.lightened(.42),2,true)
+		return
+	if id in [90,91,92,93,96,97,98,99,100,101,102,103]:
+		var shaft:Color=steel if id in [99,100,102] else Color("8c6c46")
+		arsenal_stroke(Vector2(-72 if id==97 else -28,10),Vector2(-12,10),9,shaft)
+		arsenal_stroke(Vector2(12,10),Vector2(85 if id!=97 else 112,10),9,shaft)
+		match id:
+			90,91:
+				arsenal_poly([Vector2(64,-9),Vector2(106,-35),Vector2(121,-17),Vector2(120,33),Vector2(101,47),Vector2(64,23)],steel)
+				draw_line(Vector2(116,-15),Vector2(115,33),Color("eef4f5"),3,true)
+			92:
+				draw_style_box(colored_box(Color("687a83"),5),Rect2(62,-24,49,67))
+				draw_line(Vector2(69,-18),Vector2(104,-18),steel,3,true)
+			93:
+				draw_circle(Vector2(91,10),25,Color("29343c"),true,-1,true)
+				draw_circle(Vector2(91,10),21,steel,true,-1,true)
+				for n in 8:
+					var p:=Vector2.from_angle(n*TAU/8.0)
+					arsenal_poly([Vector2(91,10)+p*15+p.orthogonal()*6,Vector2(91,10)+p*33,Vector2(91,10)+p*15-p.orthogonal()*6],steel)
+			96:
+				for n in 4:draw_arc(Vector2(85+n*5,10+n*4),5,0,TAU,12,steel,2,true)
+				arsenal_stroke(Vector2(102,25),Vector2(73,76),10,shaft)
+			98:
+				arsenal_stroke(Vector2(18,10),Vector2(105,10),5,steel)
+				for y in [-1,21]:
+					arsenal_stroke(Vector2(31,10),Vector2(43,y),4,steel)
+					arsenal_stroke(Vector2(43,y),Vector2(61,y),4,steel)
+			99:arsenal_stroke(Vector2(24,10),Vector2(24,-25),8,steel)
+			100:draw_arc(Vector2(85,10),6,-PI/2,PI/2,12,steel,5,true)
+			101:arsenal_stroke(Vector2(52,10),Vector2(106,10),17,Color("b78a55"))
+			102:draw_arc(Vector2(85,-2),12,0,PI/2,12,steel,8,true)
+			103:
+				arsenal_poly([Vector2(72,6),Vector2(85,-35),Vector2(58,-53),Vector2(20,-46),Vector2(54,-34),Vector2(66,6)],steel)
+		return
+	if id in [105,111]:
+		var shield_color:Color=Color("52677b") if id==105 else tint
+		if id==105:
+			arsenal_poly([Vector2(-30,-35),Vector2(35,-35),Vector2(32,22),Vector2(0,59),Vector2(-30,22)],shield_color)
+			draw_line(Vector2(0,-29),Vector2(0,45),steel,5,true)
+		else:
+			draw_circle(Vector2(0,3),38,Color(tint,.19),true,-1,true)
+			draw_arc(Vector2(0,3),38,0,TAU,48,tint,4,true)
+			draw_arc(Vector2(0,3),24,0,TAU,40,tint,2,true)
+		return
+	if id in [112,113]:
+		draw_texture_rect(preload("res://assets/district/gun.png"),Rect2(3,-10,58,28),false,tint)
+		if id==113:draw_line(Vector2(22,-2),Vector2(57,-2),Color("63e7ff"),3,true)
+		return
+	# Fitted gauntlets and bracers, with rounded ends instead of box gloves.
+	var shade:Color=tint.darkened(.28)
+	arsenal_stroke(Vector2(0,-28),Vector2(0,12),24,shade)
+	for y in [-23,-12,-1,10]:
+		draw_arc(Vector2(0,y),12,PI,TAU,16,tint,3,true)
+	if id==110:
+		for x in [-9,-3,3,9]:draw_arc(Vector2(x,17),4,0,TAU,12,Color("c4ab70"),2,true)
+	elif id==106:
+		for x in [-8,0,8]:arsenal_poly([Vector2(x-3,13),Vector2(x+3,13),Vector2(x,37)],Color("c24a5c"))
+	elif id==107:
+		for x in [-7,7]:arsenal_poly([Vector2(x-4,10),Vector2(x+5,10),Vector2(x+3,34)],tint)
+	elif id==108:
+		draw_polyline(PackedVector2Array([Vector2(-13,-20),Vector2(9,-10),Vector2(-6,0),Vector2(13,19)]),tint,3,true)
+
 
 func draw_jacket(tex:Texture2D,tint:Color)->void:
 	var uv:=PackedVector2Array([Vector2(.05,0),Vector2(.95,0),Vector2(1,.65),Vector2(.98,.82),Vector2(.95,.93),Vector2(.86,.96),Vector2(.65,.98),Vector2(.43,.975),Vector2(.21,.97),Vector2(.08,.945),Vector2(.03,.90),Vector2(0,.64)])
