@@ -12,7 +12,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Подпольный клуб",
-			"kind": "shorts",
+			"kind":"track",
 			"top": "222222",
 			"pants": "27272e",
 			"trim": "dfddd0",
@@ -61,7 +61,7 @@ const STYLES: Array=[
 	[
 		{
 			"name": "Кровавый спорт",
-			"kind": "shorts",
+			"kind":"track",
 			"top": "bc342f",
 			"pants": "272631",
 			"trim": "c9ac5c",
@@ -70,7 +70,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Кикбоксёр",
-			"kind": "thai",
+			"kind":"track",
 			"top": "a83131",
 			"pants": "a83131",
 			"trim": "d5b063",
@@ -79,7 +79,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "В поисках приключений",
-			"kind": "shorts",
+			"kind":"track",
 			"top": "b89257",
 			"pants": "b89257",
 			"trim": "342c28",
@@ -90,7 +90,7 @@ const STYLES: Array=[
 	[
 		{
 			"name": "Али · белый ринг",
-			"kind": "boxing",
+			"kind":"track",
 			"top": "ece9db",
 			"pants": "ece9db",
 			"trim": "242934",
@@ -108,7 +108,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Рокки · итальянский жеребец",
-			"kind": "boxing",
+			"kind":"track",
 			"top": "b62c36",
 			"pants": "b62c36",
 			"trim": "ece4d6",
@@ -119,7 +119,7 @@ const STYLES: Array=[
 	[
 		{
 			"name": "Красная куртка самбо",
-			"kind": "sambo",
+			"kind":"gi",
 			"top": "b43e3d",
 			"pants": "b43e3d",
 			"trim": "25292e",
@@ -128,7 +128,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Синий чемпион",
-			"kind": "sambo",
+			"kind":"gi",
 			"top": "315c91",
 			"pants": "315c91",
 			"trim": "ded9c9",
@@ -177,7 +177,7 @@ const STYLES: Array=[
 	[
 		{
 			"name": "Тайский чемпион",
-			"kind": "thai",
+			"kind":"track",
 			"top": "393856",
 			"pants": "393856",
 			"trim": "d6b363",
@@ -186,7 +186,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Онг-Бак · бинты",
-			"kind": "thai",
+			"kind":"track",
 			"top": "7e563a",
 			"pants": "7e563a",
 			"trim": "d1c7a0",
@@ -195,7 +195,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Золотой стадион",
-			"kind": "thai",
+			"kind":"track",
 			"top": "b89445",
 			"pants": "b89445",
 			"trim": "9b292d",
@@ -235,7 +235,7 @@ const STYLES: Array=[
 	[
 		{
 			"name": "Французский ринг",
-			"kind": "savate",
+			"kind":"track",
 			"top": "e1dccc",
 			"pants": "252d3b",
 			"trim": "b4483e",
@@ -244,7 +244,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Синий сават",
-			"kind": "savate",
+			"kind":"track",
 			"top": "365b94",
 			"pants": "365b94",
 			"trim": "e2dfd2",
@@ -253,7 +253,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Парижский чемпион",
-			"kind": "savate",
+			"kind":"track",
 			"top": "9d343d",
 			"pants": "30303c",
 			"trim": "d1ae65",
@@ -264,7 +264,7 @@ const STYLES: Array=[
 	[
 		{
 			"name": "Кровавый спорт",
-			"kind": "shorts",
+			"kind":"track",
 			"top": "bc342f",
 			"pants": "272631",
 			"trim": "c9ac5c",
@@ -273,7 +273,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Кикбоксёр",
-			"kind": "thai",
+			"kind":"track",
 			"top": "a83131",
 			"pants": "a83131",
 			"trim": "d5b063",
@@ -282,7 +282,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "В поисках приключений",
-			"kind": "shorts",
+			"kind":"track",
 			"top": "b89257",
 			"pants": "b89257",
 			"trim": "342c28",
@@ -293,7 +293,7 @@ const STYLES: Array=[
 	[
 		{
 			"name": "Али · белый ринг",
-			"kind": "boxing",
+			"kind":"track",
 			"top": "ece9db",
 			"pants": "ece9db",
 			"trim": "242934",
@@ -311,7 +311,7 @@ const STYLES: Array=[
 		},
 		{
 			"name": "Рокки · итальянский жеребец",
-			"kind": "boxing",
+			"kind":"track",
 			"top": "b62c36",
 			"pants": "b62c36",
 			"trim": "ece4d6",
@@ -556,12 +556,12 @@ const STYLES: Array=[
 		}
 	]
 ,
-[{"name": "Изумрудный ринг", "kind": "shorts", "top": "b38b65", "pants": "285b43", "trim": "d6b564", "shoe": "bare", "hat": "none", "band": "", "tattoo": "grigor", "price": 550}, {"name": "Пресс-конференция", "kind": "blazer", "top": "36475b", "pants": "36475b", "trim": "d9d8ce", "shoe": "black", "hat": "none", "band": "", "pinstripe": true, "price": 750}, {"name": "Красный угол", "kind": "shorts", "top": "b38b65", "pants": "a13c36", "trim": "d9c779", "shoe": "bare", "hat": "none", "band": "", "tattoo": "grigor", "gloves": true, "price": 950}],
+[{"name": "Изумрудный ринг", "kind":"track", "top": "b38b65", "pants": "285b43", "trim": "d6b564", "shoe": "bare", "hat": "none", "band": "", "tattoo": "grigor", "price": 550}, {"name": "Пресс-конференция", "kind": "blazer", "top": "36475b", "pants": "36475b", "trim": "d9d8ce", "shoe": "black", "hat": "none", "band": "", "pinstripe": true, "price": 750}, {"name": "Красный угол", "kind":"track", "top": "b38b65", "pants": "a13c36", "trim": "d9c779", "shoe": "bare", "hat": "none", "band": "", "tattoo": "grigor", "gloves":false, "price": 950}],
 [{"name": "Перевозчик", "kind": "blazer", "top": "202c34", "pants": "202c34", "trim": "e4e0d0", "shoe": "black", "hat": "none", "band": "", "tie": true, "price": 550}, {"name": "Механик", "kind": "leather", "top": "5b6354", "pants": "27343d", "trim": "7b8672", "shoe": "black", "hat": "none", "band": "", "price": 750}, {"name": "Адреналин", "kind": "tank", "top": "dedbcc", "pants": "354553", "trim": "a48d64", "shoe": "black", "hat": "none", "band": "", "tie": true, "price": 950}],
 [{"name": "Модель 1984", "kind": "leather", "top": "252c30", "pants": "293038", "trim": "939e9b", "shoe": "black", "hat": "none", "band": "", "robot": 0, "price": 550}, {"name": "Повреждённая оболочка", "kind": "leather", "top": "252c30", "pants": "293038", "trim": "a8b8b6", "shoe": "black", "hat": "none", "band": "", "robot": 1, "price": 750}, {"name": "Эндоскелет", "kind": "endo", "top": "a5babd", "pants": "8eaaae", "trim": "d6e0d5", "shoe": "black", "hat": "none", "band": "", "robot": 2, "price": 950}],
-[{"name": "На районе", "kind": "track", "top": "535854", "pants": "2d383d", "trim": "b1b4a3", "shoe": "black", "hat": "none", "band": "", "price": 550}, {"name": "Неоспоримый", "kind": "shorts", "top": "c49a76", "pants": "202b31", "trim": "b7a16b", "shoe": "bare", "hat": "none", "band": "", "tattoo": "boyka", "price": 750}, {"name": "Заключённый", "kind": "track", "top": "969b8d", "pants": "757e76", "trim": "d6d4c0", "shoe": "black", "hat": "none", "band": "", "prison": true, "price": 950}],
+[{"name": "На районе", "kind": "track", "top": "535854", "pants": "2d383d", "trim": "b1b4a3", "shoe": "black", "hat": "none", "band": "", "price": 550}, {"name": "Неоспоримый", "kind":"track", "top": "c49a76", "pants": "202b31", "trim": "b7a16b", "shoe": "bare", "hat": "none", "band": "", "tattoo": "boyka", "price": 750}, {"name": "Заключённый", "kind": "track", "top": "969b8d", "pants": "757e76", "trim": "d6d4c0", "shoe": "black", "hat": "none", "band": "", "prison": true, "price": 950}],
 [{"name": "Пьяный мастер", "kind": "changshan", "top": "7a493a", "pants": "445d67", "trim": "c6aa73", "shoe": "kungfu", "hat": "none", "band": "", "sash": true, "price": 550}, {"name": "Дракон порта", "kind": "tank", "top": "ddd9c6", "pants": "6d5c49", "trim": "3a494e", "shoe": "kungfu", "hat": "none", "band": "", "price": 750}, {"name": "Полицейская история", "kind": "walker", "top": "657b61", "pants": "aba486", "trim": "38473e", "shoe": "brown", "hat": "none", "band": "", "price": 950}],
-[{"name": "Сила круга", "kind": "capoeira", "top": "c29b78", "pants": "e0dfcc", "trim": "3c8d65", "shoe": "bare", "hat": "none", "band": "", "capoeira": true, "price": 550}, {"name": "Плачущий воин", "kind": "blazer", "top": "202b32", "pants": "202b32", "trim": "8b9491", "shoe": "black", "hat": "none", "band": "", "longhair": true, "price": 750}, {"name": "Двойной дракон", "kind": "vest", "top": "9d3c36", "pants": "66717a", "trim": "c6a66d", "shoe": "black", "hat": "none", "band": "", "gloves": true, "price": 950}],
+[{"name": "Сила круга", "kind": "capoeira", "top": "c29b78", "pants": "e0dfcc", "trim": "3c8d65", "shoe": "bare", "hat": "none", "band": "", "capoeira": true, "price": 550}, {"name": "Плачущий воин", "kind": "blazer", "top": "202b32", "pants": "202b32", "trim": "8b9491", "shoe": "black", "hat": "none", "band": "", "longhair": true, "price": 750}, {"name": "Двойной дракон", "kind": "vest", "top": "9d3c36", "pants": "66717a", "trim": "c6a66d", "shoe": "black", "hat": "none", "band": "", "gloves":false, "price": 950}],
 [{"name": "Мачете", "kind": "vest", "top": "302c29", "pants": "303537", "trim": "a2926f", "shoe": "black", "hat": "none", "band": "", "tattoo": "trejo", "price": 550}, {"name": "Тюремный двор", "kind": "tank", "top": "d3ceba", "pants": "506c80", "trim": "354b5b", "shoe": "black", "hat": "none", "band": "", "tattoo": "trejo", "price": 750}, {"name": "Барный вышибала", "kind": "walker", "top": "80664e", "pants": "303d3e", "trim": "b5a170", "shoe": "black", "hat": "none", "band": "", "price": 950}],
 [{"name": "Матрица", "kind": "coat", "top": "19282b", "pants": "19282b", "trim": "465953", "shoe": "black", "hat": "none", "band": "", "shades": true, "longhair": true, "price": 550}, {"name": "Джонни Мнемоник", "kind": "blazer", "top": "687579", "pants": "687579", "trim": "24363c", "shoe": "black", "hat": "none", "band": "", "tie": true, "price": 750}, {"name": "Сильверхенд", "kind": "vest", "top": "252c31", "pants": "625345", "trim": "a5b8bd", "shoe": "black", "hat": "none", "band": "", "cyberarm": true, "tattoo": "silver", "shades": true, "longhair": true, "price": 950}]
 ]
@@ -573,14 +573,14 @@ const EXTRA_STYLE_LOOKS: Dictionary={
 45:[{"name":"Охрана","kind":"blazer","top":"434649","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":true,"price":500},{"name":"Охрана","kind":"blazer","top":"594d3c","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":true,"price":500},{"name":"Охрана","kind":"blazer","top":"393b40","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":true,"price":500}],
 46:[{"name":"Малиновый пиджак","kind":"blazer","top":"434649","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},{"name":"Малиновый пиджак","kind":"blazer","top":"594d3c","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},{"name":"Малиновый пиджак","kind":"blazer","top":"393b40","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500}],
 
-32:[{"name":"Кровавый спорт","kind":"shorts","top":"b74532","pants":"22252b","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Двойной удар","kind":"tank","top":"ece6d1","pants":"343b42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Выход дракона","kind":"shorts","top":"b59a6c","pants":"252b32","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":950}],
-33:[{"name":"Воин","kind":"shorts","top":"b59575","pants":"303b43","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Бэйн","kind":"vest","top":"595d4d","pants":"454139","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Легенда","kind":"blazer","top":"344052","pants":"303747","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+32:[{"name":"Кровавый спорт","kind":"track","top":"b74532","pants":"22252b","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Двойной удар","kind":"tank","top":"ece6d1","pants":"343b42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Выход дракона","kind":"track","top":"b59a6c","pants":"252b32","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":950}],
+33:[{"name":"Воин","kind":"track","top":"b59575","pants":"303b43","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Бэйн","kind":"vest","top":"595d4d","pants":"454139","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Легенда","kind":"blazer","top":"344052","pants":"303747","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
 34:[{"name":"Лучшие из лучших","kind":"gi","top":"e2ddd2","pants":"e2ddd2","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Лучшие из лучших 2","kind":"track","top":"303c4a","pants":"303c4a","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Неудержимые","kind":"blazer","top":"333239","pants":"333239","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
 35:[{"name":"Форсаж","kind":"tank","top":"e0ddd0","pants":"323b42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},{"name":"Три икса","kind":"vest","top":"313b38","pants":"53605a","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Риддик","kind":"tank","top":"222b30","pants":"2c3338","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
-36:[{"name":"Ниндзя","kind":"gi","top":"222830","pants":"222830","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Бойка","kind":"shorts","top":"b99c7a","pants":"272e35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":750},{"name":"Несчастный случай","kind":"leather","top":"3b4448","pants":"303940","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
-37:[{"name":"Рокки","kind":"boxing","top":"b73b35","pants":"b73b35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Рэмбо","kind":"tank","top":"494e40","pants":"575b43","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Кобра","kind":"leather","top":"252e36","pants":"394650","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
-38:[{"name":"Рокки IV","kind":"boxing","top":"b63838","pants":"b63838","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Универсальный солдат","kind":"swat","top":"53604e","pants":"414d42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Каратель","kind":"leather","top":"252b32","pants":"252b32","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
-39:[{"name":"Онг-Бак","kind":"thai","top":"a88454","pants":"80623f","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Честь дракона","kind":"tank","top":"e2d4b8","pants":"3c4440","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Тройная угроза","kind":"vest","top":"4a5450","pants":"303c3a","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+36:[{"name":"Ниндзя","kind":"gi","top":"222830","pants":"222830","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Бойка","kind":"track","top":"b99c7a","pants":"272e35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":750},{"name":"Несчастный случай","kind":"leather","top":"3b4448","pants":"303940","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+37:[{"name":"Рокки","kind":"track","top":"b73b35","pants":"b73b35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Рэмбо","kind":"tank","top":"494e40","pants":"575b43","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Кобра","kind":"leather","top":"252e36","pants":"394650","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+38:[{"name":"Рокки IV","kind":"track","top":"b63838","pants":"b63838","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Универсальный солдат","kind":"swat","top":"53604e","pants":"414d42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Каратель","kind":"leather","top":"252b32","pants":"252b32","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
+39:[{"name":"Онг-Бак","kind":"track","top":"a88454","pants":"80623f","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},{"name":"Честь дракона","kind":"tank","top":"e2d4b8","pants":"3c4440","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Тройная угроза","kind":"vest","top":"4a5450","pants":"303c3a","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
 40:[{"name":"Бесстрашный","kind":"kungfugi","top":"ddd6c2","pants":"3e4246","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},{"name":"Поцелуй дракона","kind":"blazer","top":"353c42","pants":"292f35","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Герой","kind":"changshan","top":"923f3a","pants":"68302e","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
 41:[{"name":"Блэйд","kind":"coat","top":"20262b","pants":"25292d","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},{"name":"Разрушитель","kind":"track","top":"676a72","pants":"333841","trim":"c2b497","hat":"none","band":"","shoe":"black","price":750},{"name":"Пассажир 57","kind":"vest","top":"363e48","pants":"2d3740","trim":"c2b497","hat":"none","band":"","shoe":"black","price":950}],
 
@@ -595,8 +595,8 @@ const EXTRA_STYLE_LOOKS: Dictionary={
 		{"name":"Город грехов","kind":"blazer","top":"24272d","pants":"24272d","trim":"c8c8c3","shoe":"black","hat":"none","band":"","price":950}
 	],
 	27:[
-		{"name":"Кровавый спорт","kind":"shorts","top":"bc342f","pants":"272631","trim":"c9ac5c","shoe":"bare","hat":"none","band":"","price":550},
-		{"name":"Кикбоксёр","kind":"thai","top":"a83131","pants":"a83131","trim":"d5b063","shoe":"bare","hat":"none","band":"","price":750},
+		{"name":"Кровавый спорт","kind":"track","top":"bc342f","pants":"272631","trim":"c9ac5c","shoe":"bare","hat":"none","band":"","price":550},
+		{"name":"Кикбоксёр","kind":"track","top":"a83131","pants":"a83131","trim":"d5b063","shoe":"bare","hat":"none","band":"","price":750},
 		{"name":"Универсальный солдат","kind":"track","top":"7e8b7d","pants":"5e6b63","trim":"d2d0c2","shoe":"black","hat":"none","band":"","price":950}
 	],
 	28:[
@@ -617,19 +617,19 @@ const EXTRA_BASE_LOOKS: Dictionary={
 45:{"name":"Охрана","kind":"blazer","top":"242426","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":true,"price":500},
 46:{"name":"Малиновый пиджак","kind":"blazer","top":"921f4c","pants":"29282c","trim":"c5a35b","hat":"none","band":"","shoe":"black","shades":false,"price":500},
 
-32:{"name":"Кровавый спорт","kind":"shorts","top":"b74532","pants":"22252b","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
-33:{"name":"Воин","kind":"shorts","top":"b59575","pants":"303b43","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+32:{"name":"Кровавый спорт","kind":"track","top":"b74532","pants":"22252b","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+33:{"name":"Воин","kind":"track","top":"b59575","pants":"303b43","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
 34:{"name":"Лучшие из лучших","kind":"gi","top":"e2ddd2","pants":"e2ddd2","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
 35:{"name":"Форсаж","kind":"tank","top":"e0ddd0","pants":"323b42","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},
 36:{"name":"Ниндзя","kind":"gi","top":"222830","pants":"222830","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
-37:{"name":"Рокки","kind":"boxing","top":"b73b35","pants":"b73b35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
-38:{"name":"Рокки IV","kind":"boxing","top":"b63838","pants":"b63838","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
-39:{"name":"Онг-Бак","kind":"thai","top":"a88454","pants":"80623f","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+37:{"name":"Рокки","kind":"track","top":"b73b35","pants":"b73b35","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+38:{"name":"Рокки IV","kind":"track","top":"b63838","pants":"b63838","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
+39:{"name":"Онг-Бак","kind":"track","top":"a88454","pants":"80623f","trim":"c2b497","hat":"none","band":"","shoe":"bare","price":550},
 40:{"name":"Бесстрашный","kind":"kungfugi","top":"ddd6c2","pants":"3e4246","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},
 41:{"name":"Блэйд","kind":"coat","top":"20262b","pants":"25292d","trim":"c2b497","hat":"none","band":"","shoe":"black","price":550},
 
-	26:{"name":"Боксёр","kind":"boxing","top":"ece9db","pants":"ece9db","trim":"242934","shoe":"bare","hat":"none","band":""},
-	27:{"name":"Кикбоксёр","kind":"thai","top":"a83131","pants":"a83131","trim":"d5b063","shoe":"bare","hat":"none","band":""},
+	26:{"name":"Боксёр","kind":"track","top":"ece9db","pants":"ece9db","trim":"242934","shoe":"bare","hat":"none","band":""},
+	27:{"name":"Кикбоксёр","kind":"track","top":"a83131","pants":"a83131","trim":"d5b063","shoe":"bare","hat":"none","band":""},
 	28:{"name":"Детектив","kind":"police","top":"4a5d70","pants":"2d3f52","trim":"d1b66a","shoe":"black","hat":"police","band":""},
 	29:{"name":"Колдун","kind":"changshan","top":"2b2322","pants":"2b2322","trim":"a6925b","shoe":"kungfu","hat":"none","band":""}
 }
@@ -681,7 +681,7 @@ static func category_items(group:int) -> Array:
 
 const POLICE:Dictionary={"kind":"police","top":"3e5366","pants":"283b4e","trim":"b53736","band":""}
 
-const BASES:Array=[{"name": "Советская форма", "kind": "police", "top": "687687", "pants": "354656", "trim": "a13235", "band": "", "hat": "police"}, {"name": "Прораб", "kind": "work", "top": "e0b52f", "pants": "555746", "trim": "dadccf", "band": "", "hat": "helmet"}, {"name": "Помятый вид", "kind": "drunk", "top": "6b7058", "pants": "51575b", "trim": "a8a293", "band": "", "hat": "none"}, {"name": "Кулаки ярости", "kind": "tank", "top": "eee9d7", "pants": "2e527c", "trim": "1e2630", "shoe": "kungfu", "hat": "none", "band": "", "price": 450}, {"name": "Чёрный чаншань", "kind": "changshan", "top": "20282b", "pants": "20282b", "trim": "666c63", "shoe": "kungfu", "hat": "none", "band": "", "price": 450}, {"name": "Чёрное кимоно", "kind": "gi", "top": "242a30", "pants": "242a30", "trim": "939c98", "shoe": "bare", "hat": "none", "band": "", "price": 450}, {"name": "Айкидо · хакама", "kind": "hakama", "top": "202a30", "pants": "17222b", "trim": "4f5a60", "shoe": "bare", "hat": "none", "band": "", "price": 450},{"name": "Изумрудный ринг", "kind": "shorts", "top": "b38b65", "pants": "285b43", "trim": "d6b564", "shoe": "bare", "hat": "none", "band": "", "tattoo": "grigor", "price": 550},{"name": "Перевозчик", "kind": "blazer", "top": "202c34", "pants": "202c34", "trim": "e4e0d0", "shoe": "black", "hat": "none", "band": "", "tie": true, "price": 550},{"name": "Модель 1984", "kind": "leather", "top": "252c30", "pants": "293038", "trim": "939e9b", "shoe": "black", "hat": "none", "band": "", "robot": 0, "price": 550},{"name": "На районе", "kind": "track", "top": "535854", "pants": "2d383d", "trim": "b1b4a3", "shoe": "black", "hat": "none", "band": "", "price": 550},{"name": "Пьяный мастер", "kind": "changshan", "top": "7a493a", "pants": "445d67", "trim": "c6aa73", "shoe": "kungfu", "hat": "none", "band": "", "sash": true, "price": 550},{"name": "Сила круга", "kind": "capoeira", "top": "c29b78", "pants": "e0dfcc", "trim": "3c8d65", "shoe": "bare", "hat": "none", "band": "", "capoeira": true, "price": 550},{"name": "Мачете", "kind": "vest", "top": "302c29", "pants": "303537", "trim": "a2926f", "shoe": "black", "hat": "none", "band": "", "tattoo": "trejo", "price": 550},{"name": "Матрица", "kind": "coat", "top": "19282b", "pants": "19282b", "trim": "465953", "shoe": "black", "hat": "none", "band": "", "shades": true, "longhair": true, "price": 550}]
+const BASES:Array=[{"name": "Советская форма", "kind": "police", "top": "687687", "pants": "354656", "trim": "a13235", "band": "", "hat": "police"}, {"name": "Прораб", "kind": "work", "top": "e0b52f", "pants": "555746", "trim": "dadccf", "band": "", "hat": "helmet"}, {"name": "Помятый вид", "kind": "drunk", "top": "6b7058", "pants": "51575b", "trim": "a8a293", "band": "", "hat": "none"}, {"name": "Кулаки ярости", "kind": "tank", "top": "eee9d7", "pants": "2e527c", "trim": "1e2630", "shoe": "kungfu", "hat": "none", "band": "", "price": 450}, {"name": "Чёрный чаншань", "kind": "changshan", "top": "20282b", "pants": "20282b", "trim": "666c63", "shoe": "kungfu", "hat": "none", "band": "", "price": 450}, {"name": "Чёрное кимоно", "kind": "gi", "top": "242a30", "pants": "242a30", "trim": "939c98", "shoe": "bare", "hat": "none", "band": "", "price": 450}, {"name": "Айкидо · хакама", "kind": "hakama", "top": "202a30", "pants": "17222b", "trim": "4f5a60", "shoe": "bare", "hat": "none", "band": "", "price": 450},{"name": "Изумрудный ринг", "kind":"track", "top": "b38b65", "pants": "285b43", "trim": "d6b564", "shoe": "bare", "hat": "none", "band": "", "tattoo": "grigor", "price": 550},{"name": "Перевозчик", "kind": "blazer", "top": "202c34", "pants": "202c34", "trim": "e4e0d0", "shoe": "black", "hat": "none", "band": "", "tie": true, "price": 550},{"name": "Модель 1984", "kind": "leather", "top": "252c30", "pants": "293038", "trim": "939e9b", "shoe": "black", "hat": "none", "band": "", "robot": 0, "price": 550},{"name": "На районе", "kind": "track", "top": "535854", "pants": "2d383d", "trim": "b1b4a3", "shoe": "black", "hat": "none", "band": "", "price": 550},{"name": "Пьяный мастер", "kind": "changshan", "top": "7a493a", "pants": "445d67", "trim": "c6aa73", "shoe": "kungfu", "hat": "none", "band": "", "sash": true, "price": 550},{"name": "Сила круга", "kind": "capoeira", "top": "c29b78", "pants": "e0dfcc", "trim": "3c8d65", "shoe": "bare", "hat": "none", "band": "", "capoeira": true, "price": 550},{"name": "Мачете", "kind": "vest", "top": "302c29", "pants": "303537", "trim": "a2926f", "shoe": "black", "hat": "none", "band": "", "tattoo": "trejo", "price": 550},{"name": "Матрица", "kind": "coat", "top": "19282b", "pants": "19282b", "trim": "465953", "shoe": "black", "hat": "none", "band": "", "shades": true, "longhair": true, "price": 550}]
 static func character_look(hero:int,variant:int) -> Dictionary:
 	if variant>=4:
 		return look(hero,variant)
